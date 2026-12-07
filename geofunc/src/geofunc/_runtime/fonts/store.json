@@ -1,0 +1,1279 @@
+{
+ "written_by": "the development repository's glyph probe (finalize)",
+ "line_em": 0.0001,
+ "faces": {
+  "OpenSans-Regular": {
+   "sha1": "3564ed0b5363df5cf277c16e0c6bedc5a682217f",
+   "version": "1.10",
+   "licence": "Apache-2.0",
+   "licence_sha1": "47b573e3824cd5e02a1a3ae99e2735b49e0256e4",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-Regular.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 3.232948919759053e-05,
+     "string_err_nofit_max_rel_diag_nokern": 5.659238146869437e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "Wq jy gp",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.3696284294128418,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.28564453125,
+      "asc": 1.06884765625,
+      "desc": -0.29296875,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": true,
+     "line": 1,
+     "pending": null,
+     "models": 12,
+     "line1_rows": 12,
+     "line2_rows": 12,
+     "err_median_em": 0.00018324628984832945,
+     "err_max_em": null,
+     "rel_diag_max": 9.728706704829613e-05,
+     "pass_rel_diag": 12,
+     "fit_em_per_height": 1.3890075779758262,
+     "origin_em": [
+      9.644553066794125e-06,
+      -4.89748083029703e-06
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "OpenSans-Bold": {
+   "sha1": "c1691e8168b2596af8a00162bac60dbe605e9e36",
+   "version": "1.10",
+   "licence": "Apache-2.0",
+   "licence_sha1": "47b573e3824cd5e02a1a3ae99e2735b49e0256e4",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.309785441887964e-05,
+     "string_err_nofit_max_rel_diag_nokern": 3.0448677275473317e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "Wq jy gp",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.3696284294128418,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.330078125,
+      "asc": 1.06884765625,
+      "desc": -0.29296875,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": false,
+     "line": 2,
+     "pending": "gate_rate: spec 10 rule 3 line 2 needs the fs re-translation's gate pass rate >= clean rows",
+     "models": 11,
+     "line1_rows": 9,
+     "line2_rows": 11,
+     "err_median_em": 0.0001544080888788168,
+     "err_max_em": null,
+     "rel_diag_max": 0.00024408628253241534,
+     "pass_rel_diag": 11,
+     "fit_em_per_height": 1.3889997859751795,
+     "origin_em": [
+      2.929687500034137e-05,
+      2.235174162642081e-08
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "OpenSans-Italic": {
+   "sha1": "f1692eac564e95023e4da341a1b89baae7a65155",
+   "version": "1.10",
+   "licence": "Apache-2.0",
+   "licence_sha1": "47b573e3824cd5e02a1a3ae99e2735b49e0256e4",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-Italic.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 1.780370722571603e-05,
+     "string_err_nofit_max_rel_diag_nokern": 3.255656644807866e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "Wq jy gp",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.36962890625,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.17919921875,
+      "asc": 1.06884765625,
+      "desc": -0.29296875,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": false,
+     "line": 2,
+     "pending": "gate_rate: spec 10 rule 3 line 2 needs the fs re-translation's gate pass rate >= clean rows",
+     "models": 9,
+     "line1_rows": 7,
+     "line2_rows": 9,
+     "err_median_em": 0.00013138429338658812,
+     "err_max_em": null,
+     "rel_diag_max": 0.00014976535123223245,
+     "pass_rel_diag": 9,
+     "fit_em_per_height": 1.3890000064729513,
+     "origin_em": [
+      2.9296874999851717e-05,
+      -9.735822677637526e-06
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "OpenSans-BoldItalic": {
+   "sha1": "cea7b25e625f8f42d09c3034aad8afd826e9941a",
+   "version": "1.10",
+   "licence": "Apache-2.0",
+   "licence_sha1": "47b573e3824cd5e02a1a3ae99e2735b49e0256e4",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-BoldItalic.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 1.8441968481428868e-05,
+     "string_err_nofit_max_rel_diag_nokern": 3.3486671148850776e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "Wq jy gp",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.36962890625,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.2412109375,
+      "asc": 1.06884765625,
+      "desc": -0.29296875,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": false,
+     "line": 2,
+     "pending": "gate_rate: spec 10 rule 3 line 2 needs the fs re-translation's gate pass rate >= clean rows",
+     "models": 9,
+     "line1_rows": 8,
+     "line2_rows": 9,
+     "err_median_em": 0.000252571876419598,
+     "err_max_em": null,
+     "rel_diag_max": 0.00010921443859499568,
+     "pass_rel_diag": 9,
+     "fit_em_per_height": 1.3889889763527081,
+     "origin_em": [
+      0.00011718750000019666,
+      2.9802322378060832e-08
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "RobotoSlab-Regular": {
+   "sha1": "912895e6bb9e05af3a1e58a1da417e992a71a324",
+   "version": "1.x",
+   "licence": "Apache-2.0",
+   "licence_sha1": "2b8b815229aa8a61e483fb4ba0588b8b6c491890",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/robotoslab/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/robotoslab/RobotoSlab-Regular.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 9.120252299175632e-06,
+     "string_err_nofit_max_rel_diag_nokern": 5.414724925731536e-06,
+     "kerned_strings": [],
+     "kerned_err_max_em": null,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.333984375,
+      "asc": 1.0478515625,
+      "desc": -0.27099609375,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": true,
+     "line": 1,
+     "pending": null,
+     "models": 6,
+     "line1_rows": 6,
+     "line2_rows": 6,
+     "err_median_em": 0.0001772060898167464,
+     "err_max_em": null,
+     "rel_diag_max": 9.152901293195315e-05,
+     "pass_rel_diag": 6,
+     "fit_em_per_height": 1.3889807731350892,
+     "origin_em": [
+      0.00010736227035412871,
+      -1.4663338661163886e-05
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "RobotoSlab-Bold": {
+   "sha1": "97511afc2e192a22fd5946f553ee320b57050258",
+   "version": "1.x",
+   "licence": "Apache-2.0",
+   "licence_sha1": "2b8b815229aa8a61e483fb4ba0588b8b6c491890",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/robotoslab/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/robotoslab/RobotoSlab-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 9.200519081125193e-06,
+     "string_err_nofit_max_rel_diag_nokern": 5.395536185866919e-06,
+     "kerned_strings": [],
+     "kerned_err_max_em": null,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.35302734375,
+      "asc": 1.0478515625,
+      "desc": -0.27099609375,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": false,
+     "line": 2,
+     "pending": "gate_rate: spec 10 rule 3 line 2 needs the fs re-translation's gate pass rate >= clean rows",
+     "models": 12,
+     "line1_rows": 11,
+     "line2_rows": 12,
+     "err_median_em": 0.00013720686462467542,
+     "err_max_em": null,
+     "rel_diag_max": 0.00013829872547058467,
+     "pass_rel_diag": 12,
+     "fit_em_per_height": 1.3889523875447347,
+     "origin_em": [
+      4.882812500099691e-05,
+      -2.980232241215311e-08
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "Arimo-Regular": {
+   "sha1": "a2e9da478c2740dc405d0f8776f0af85e1a2af7c",
+   "version": "1.231",
+   "licence": "Apache-2.0",
+   "licence_sha1": "2b8b815229aa8a61e483fb4ba0588b8b6c491890",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/5e49edbd1875f214e0decae1e24b200066780fa8/apache/arimo/LICENSE.txt",
+   "source": "google/fonts@5e49edbd1875",
+   "url": "https://raw.githubusercontent.com/google/fonts/5e49edbd1875f214e0decae1e24b200066780fa8/apache/arimo/Arimo-Regular.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.2263328935222007e-05,
+     "string_err_nofit_max_rel_diag_nokern": 5.248589634284599e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "fi ffl Kerning",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.5546879768371582,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.2783203125,
+      "asc": 0.9052734375,
+      "desc": -0.2119140625,
+      "gap": 0.03271484375
+     },
+     "line": 1
+    }
+   }
+  },
+  "Arimo-Bold": {
+   "sha1": "301e3a72da338e2e90515ca17fba21dacb6dc9a6",
+   "version": "1.x",
+   "licence": "Apache-2.0",
+   "licence_sha1": "2b8b815229aa8a61e483fb4ba0588b8b6c491890",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/arimo/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/arimo/Arimo-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.5978242132658468e-05,
+     "string_err_nofit_max_rel_diag_nokern": 4.697218628473842e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.4453129768371582,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.3330078125,
+      "asc": 0.9052734375,
+      "desc": -0.2119140625,
+      "gap": 0.03271484375
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": true,
+     "line": 1,
+     "pending": null,
+     "models": 2,
+     "line1_rows": 2,
+     "line2_rows": 2,
+     "err_median_em": 0.00024205744284531256,
+     "err_max_em": null,
+     "rel_diag_max": 3.125839011875701e-05,
+     "pass_rel_diag": 2,
+     "fit_em_per_height": 1.3889470021164712,
+     "origin_em": [
+      -0.00013028575106068018,
+      2.4440139532224584e-05
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "Tinos-Bold": {
+   "sha1": "eefbefc01a0044ab2624cf62606b844b96c68491",
+   "version": "1.x",
+   "licence": "Apache-2.0",
+   "licence_sha1": "2b8b815229aa8a61e483fb4ba0588b8b6c491890",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/tinos/LICENSE.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/tinos/Tinos-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.91035392117151e-05,
+     "string_err_nofit_max_rel_diag_nokern": 4.938890846239134e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.6259770393371589,
+     "align": {
+      "max_abs_err_em": 1.0000000028043132e-07,
+      "W": 1.27783203125,
+      "asc": 0.89111328125,
+      "desc": -0.21630859375,
+      "gap": 0.04248046875
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": false,
+     "line": 2,
+     "pending": "gate_rate: spec 10 rule 3 line 2 needs the fs re-translation's gate pass rate >= clean rows",
+     "models": 7,
+     "line1_rows": 6,
+     "line2_rows": 7,
+     "err_median_em": 0.00013802187053545205,
+     "err_max_em": null,
+     "rel_diag_max": 0.00012786765245549058,
+     "pass_rel_diag": 7,
+     "fit_em_per_height": 1.389050387596898,
+     "origin_em": [
+      5.8593750000385066e-05,
+      -5.861105381719975e-16
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "NotoSerif-Bold": {
+   "sha1": "6ef9b1df3f4159052bcacc83e10eaa1be622f349",
+   "version": "2016",
+   "licence": "Apache-2.0",
+   "licence_sha1": "2b8b815229aa8a61e483fb4ba0588b8b6c491890",
+   "licence_url": "licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+   "source": "google/fonts@fc3851538502",
+   "url": "https://raw.githubusercontent.com/google/fonts/fc38515385021d838c296c6aa9d6342cee9e2047/ofl/notoserif/NotoSerif-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 5.97489072980451e-06,
+     "string_err_nofit_max_rel_diag_nokern": 4.240511496372472e-06,
+     "kerned_strings": [],
+     "kerned_err_max_em": null,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.37890625,
+      "asc": 1.06884765625,
+      "desc": -0.29296875,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": true,
+     "line": 1,
+     "pending": null,
+     "models": 5,
+     "line1_rows": 5,
+     "line2_rows": 5,
+     "err_median_em": 0.0001401207479799216,
+     "err_max_em": null,
+     "rel_diag_max": 8.392456357455136e-05,
+     "pass_rel_diag": 5,
+     "fit_em_per_height": 1.3889631047228026,
+     "origin_em": [
+      1.9531249999862164e-05,
+      -2.9296875000104557e-05
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "DroidSansMono-Regular": {
+   "sha1": "850b6a78cfdbc72f16f1d004f770201cbfb3b082",
+   "version": "1.001",
+   "licence": "Apache-2.0",
+   "licence_sha1": "2b8b815229aa8a61e483fb4ba0588b8b6c491890",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/bfd28d000f58ed495f01bf5a3c07197413ea84bf/apache/droidsans/LICENSE.txt (no licence file at the font's own path in this commit: the family's sibling licence text of the same commit; evidence below)",
+   "source": "google/fonts@bfd28d000f58",
+   "url": "https://raw.githubusercontent.com/google/fonts/bfd28d000f58ed495f01bf5a3c07197413ea84bf/apache/droidsansmono/DroidSansMono-Regular.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 3.1904913533267246e-05,
+     "string_err_nofit_max_rel_diag_nokern": 1.1879561795618341e-05,
+     "kerned_strings": [],
+     "kerned_err_max_em": null,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.2001953125,
+      "asc": 1.05615234375,
+      "desc": -0.27099609375,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": true,
+     "line": 1,
+     "pending": null,
+     "models": 10,
+     "line1_rows": 10,
+     "line2_rows": 10,
+     "err_median_em": 0.00035456956521474827,
+     "err_max_em": null,
+     "rel_diag_max": 9.50384102033065e-05,
+     "pass_rel_diag": 10,
+     "fit_em_per_height": 1.3890478733665357,
+     "origin_em": [
+      0.0002979707717889458,
+      -1.4648437499785317e-05
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   },
+   "licence_evidence": [
+    {
+     "kind": "METADATA.pb",
+     "url": "https://raw.githubusercontent.com/google/fonts/bfd28d000f58ed495f01bf5a3c07197413ea84bf/apache/droidsansmono/METADATA.pb",
+     "sha1": "352c84012964174964d461714a722c5b4901d864",
+     "licence": "APACHE2"
+    },
+    {
+     "kind": "name table of the font file",
+     "copyright": "Digitized data copyright \u00a9 2007, Google Corporation.",
+     "licence": "Licensed under the Apache License, Version 2.0",
+     "licence_url": "http://www.apache.org/licenses/LICENSE-2.0"
+    }
+   ]
+  },
+  "AllertaStencil-Regular": {
+   "sha1": "18ed422b0876a76a7bfadf11d7e5944de36d3fb9",
+   "version": "1.x",
+   "licence": "OFL-1.1",
+   "licence_sha1": "5dfd7435d2dee846bd672b0ad62706da3d16a0c2",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/allertastencil/OFL.txt",
+   "source": "google/fonts@90abd17b4f97",
+   "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/allertastencil/AllertaStencil-Regular.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 6.387565362642883e-06,
+     "string_err_nofit_max_rel_diag_nokern": 2.930283068699211e-06,
+     "kerned_strings": [],
+     "kerned_err_max_em": null,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.3984375,
+      "asc": 1.0322265625,
+      "desc": -0.24609375,
+      "gap": 0.0
+     },
+     "line": 1
+    },
+    "onshape": {
+     "pass": false,
+     "line": 2,
+     "pending": "gate_rate: spec 10 rule 3 line 2 needs the fs re-translation's gate pass rate >= clean rows",
+     "models": 6,
+     "line1_rows": 4,
+     "line2_rows": 6,
+     "err_median_em": 0.00021864263148354055,
+     "err_max_em": null,
+     "rel_diag_max": 0.0003395278599024477,
+     "pass_rel_diag": 6,
+     "fit_em_per_height": 1.3889057899955914,
+     "origin_em": [
+      0.00011746808341461133,
+      9.765624999337607e-06
+     ],
+     "rule": "em = height / 0.72; pen origin (left, first baseline) = guess (x, y) + origin_em x em"
+    }
+   }
+  },
+  "LiberationSans-Regular": {
+   "sha1": "2122c950f2807bf8145f4e9aa68b73495f4e3c2e",
+   "version": "2.00.1",
+   "licence": "OFL-1.1",
+   "licence_sha1": "0898cb73de9283d38e6f4cef45ce79efbfafb0b2",
+   "licence_url": "licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+   "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+   "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-Regular.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.2263328935222007e-05,
+     "string_err_nofit_max_rel_diag_nokern": 5.248589634284599e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "fi ffl Kerning",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.5546879768371582,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.2783203125,
+      "asc": 0.9052734375,
+      "desc": -0.2119140625,
+      "gap": 0.03271484375
+     },
+     "line": 1
+    },
+    "openscad": {
+     "pass": true,
+     "line": 1,
+     "err_max_rel_diag": 3.5543769018730506e-05,
+     "rule": "em = size / 0.72; strings with GPOS kerning pairs refused (HarfBuzz kerns)"
+    }
+   }
+  },
+  "LiberationSans-Bold": {
+   "sha1": "a0d57c98ca38be9116d6092579627a7081fcbe4d",
+   "version": "2.00.1",
+   "licence": "OFL-1.1",
+   "licence_sha1": "0898cb73de9283d38e6f4cef45ce79efbfafb0b2",
+   "licence_url": "licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+   "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+   "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.5978242132658468e-05,
+     "string_err_nofit_max_rel_diag_nokern": 4.697218628473842e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.4453129768371582,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.3330078125,
+      "asc": 0.9052734375,
+      "desc": -0.2119140625,
+      "gap": 0.03271484375
+     },
+     "line": 1
+    },
+    "openscad": {
+     "pass": true,
+     "line": 1,
+     "err_max_rel_diag": 2.2526442467693457e-05,
+     "rule": "em = size / 0.72; strings with GPOS kerning pairs refused (HarfBuzz kerns)"
+    }
+   }
+  },
+  "LiberationSans-Italic": {
+   "sha1": "d32efb8d93b40015bdd255da1b3c86be6e8e202f",
+   "version": "2.00.1",
+   "licence": "OFL-1.1",
+   "licence_sha1": "0898cb73de9283d38e6f4cef45ce79efbfafb0b2",
+   "licence_url": "licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+   "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+   "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-Italic.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 1.8267003487945118e-05,
+     "string_err_nofit_max_rel_diag_nokern": 2.99965710187105e-06,
+     "kerned_strings": [
+      "AVATAR To Ta",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.4423832893371592,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.2783203125,
+      "asc": 0.9052734375,
+      "desc": -0.2119140625,
+      "gap": 0.03271484375
+     },
+     "line": 1
+    }
+   }
+  },
+  "LiberationSans-BoldItalic": {
+   "sha1": "0f5df9e807d295c0041778bc1391b012d618ac45",
+   "version": "2.00.1",
+   "licence": "OFL-1.1",
+   "licence_sha1": "0898cb73de9283d38e6f4cef45ce79efbfafb0b2",
+   "licence_url": "licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+   "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+   "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-BoldItalic.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.2469206319727258e-05,
+     "string_err_nofit_max_rel_diag_nokern": 4.0405841297591705e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "fi ffl Kerning",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.371093273162843,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.3330078125,
+      "asc": 0.9052734375,
+      "desc": -0.2119140625,
+      "gap": 0.03271484375
+     },
+     "line": 1
+    }
+   }
+  },
+  "LiberationMono-Regular": {
+   "sha1": "302c90a3435f6768669be3b0796b32f02e02fb8c",
+   "version": "2.00.1",
+   "licence": "OFL-1.1",
+   "licence_sha1": "0898cb73de9283d38e6f4cef45ce79efbfafb0b2",
+   "licence_url": "licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+   "source": "OpenSCAD 2026.10.01 AppImage bundle",
+   "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationMono-Regular.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.6013657935788953e-05,
+     "string_err_nofit_max_rel_diag_nokern": 5.518034939788763e-06,
+     "kerned_strings": [],
+     "kerned_err_max_em": null,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.2001953125,
+      "asc": 0.83251953125,
+      "desc": -0.30029296875,
+      "gap": 0.0
+     },
+     "line": 1
+    }
+   }
+  },
+  "LiberationMono-Bold": {
+   "sha1": "96429f1d58a45ffa36f21d1052d691a0cd11125c",
+   "version": "2.00.1",
+   "licence": "OFL-1.1",
+   "licence_sha1": "0898cb73de9283d38e6f4cef45ce79efbfafb0b2",
+   "licence_url": "licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+   "source": "OpenSCAD 2026.10.01 AppImage bundle",
+   "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationMono-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 2.6609625538385954e-05,
+     "string_err_nofit_max_rel_diag_nokern": 1.741348696177801e-05,
+     "kerned_strings": [],
+     "kerned_err_max_em": null,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.2001953125,
+      "asc": 0.83251953125,
+      "desc": -0.30029296875,
+      "gap": 0.0
+     },
+     "line": 1
+    }
+   }
+  },
+  "DejaVuSans": {
+   "sha1": "6b3f672990ebb62d01355cf21fdc63dc191f3cbc",
+   "version": "2.37 (Ubuntu fonts-dejavu-core)",
+   "licence": "Bitstream-Vera AND public-domain (DejaVu changes)",
+   "licence_sha1": "ced4273fc44f83c1820df98cd628781c50b45264",
+   "licence_url": "licence/ced4273fc44f83c1820df98cd628781c50b45264.txt",
+   "source": "system font of the GT machine: OCC Font_FontMgr resolves CadQuery's default font 'Arial' to it (the Z2C / CEV GT kernel)",
+   "url": "usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 8.619053513777966e-06,
+     "string_err_nofit_max_rel_diag_nokern": 1.7388467100131034e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "fi ffl Kerning",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.6186518669128418,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.38671875,
+      "asc": 0.92822265625,
+      "desc": -0.23583984375,
+      "gap": 0.0
+     },
+     "line": 1
+    }
+   }
+  },
+  "DejaVuSans-Bold": {
+   "sha1": "5e1d6c63fb3ae0ff49706292693cdf28468fefa3",
+   "version": "2.37 (Ubuntu fonts-dejavu-core)",
+   "licence": "Bitstream-Vera AND public-domain (DejaVu changes)",
+   "licence_sha1": "ced4273fc44f83c1820df98cd628781c50b45264",
+   "licence_url": "licence/ced4273fc44f83c1820df98cd628781c50b45264.txt",
+   "source": "system font of the GT machine: OCC Font_FontMgr resolves CadQuery's default font 'Arial' to it (the Z2C / CEV GT kernel)",
+   "url": "usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+   "kernels": {
+    "occ": {
+     "pass": true,
+     "glyph_err_nofit_max_em": 8.052097148479635e-06,
+     "string_err_nofit_max_rel_diag_nokern": 2.1446319913308725e-06,
+     "kerned_strings": [
+      "Hello World",
+      "AVATAR To Ta",
+      "fi ffl Kerning",
+      "AV",
+      "To",
+      "LT",
+      "Yo"
+     ],
+     "kerned_err_max_em": 0.5527338981628418,
+     "align": {
+      "max_abs_err_em": 1.0000000005838672e-07,
+      "W": 1.552734375,
+      "asc": 0.92822265625,
+      "desc": -0.23583984375,
+      "gap": 0.0
+     },
+     "line": 1
+    }
+   }
+  }
+ },
+ "verdict_rule": "kernels.<kernel>.pass is true only at spec 10 rule 3 line 1; line 2 faces carry line: 2 + pending (admit them only after the gate rate is measured)",
+ "openscad_font_names": {
+  "<default>": {
+   "uses": 731,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "?": {
+   "uses": 183,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Liberation Sans:style=Bold": {
+   "uses": 67,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Arial": {
+   "uses": 57,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Liberation Sans": {
+   "uses": 57,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Roboto": {
+   "uses": 40,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Century Gothic:style=Bold": {
+   "uses": 36,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Arial:style=Bold": {
+   "uses": 36,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Helvetica": {
+   "uses": 31,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "cousine": {
+   "uses": 24,
+   "resolved": "LiberationMono-Regular@2.00.1",
+   "err_em": 6.24427938592062e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.049613718336215806
+  },
+  "Oswald-Regular": {
+   "uses": 23,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Helvetica:style=Bold": {
+   "uses": 22,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Open Sans:style=Bold": {
+   "uses": 21,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "American Typewriter": {
+   "uses": 21,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Arial Black": {
+   "uses": 16,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "arial": {
+   "uses": 15,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Archivo Black": {
+   "uses": 13,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Russo One": {
+   "uses": 13,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Standard": {
+   "uses": 13,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "": {
+   "uses": 12,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "DejaVu Sans:style=Condensed Bold": {
+   "uses": 12,
+   "resolved": "DejaVuSans@2.37",
+   "err_em": 0.0004736295517440933,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05747532248187764
+  },
+  "Courier New:style=Bold": {
+   "uses": 11,
+   "resolved": "LiberationMono-Bold@2.00.1",
+   "err_em": 7.511873756960556e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.04922196906617782
+  },
+  "Lobster": {
+   "uses": 11,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Liberation Mono:style=Bold": {
+   "uses": 11,
+   "resolved": "LiberationMono-Bold@2.00.1",
+   "err_em": 7.511873756960556e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.04922196906617782
+  },
+  "Arial:style=Black": {
+   "uses": 10,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "REGISTRATION PLATE UK:style=Bold": {
+   "uses": 9,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Consolas": {
+   "uses": 8,
+   "resolved": "LiberationMono-Regular@2.00.1",
+   "err_em": 6.24427938592062e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.049613718336215806
+  },
+  "Pacifico": {
+   "uses": 8,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Nimbus Sans L:Bold": {
+   "uses": 8,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Liberation Sans:style=Normal": {
+   "uses": 8,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Chewy": {
+   "uses": 7,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Impact": {
+   "uses": 7,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Stardos Stencil:style=Bold": {
+   "uses": 7,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "MgOpen Modata:style=Bold": {
+   "uses": 7,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Cutive": {
+   "uses": 7,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Dancing Script:style=Bold": {
+   "uses": 7,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "LatinComD:style=Regular": {
+   "uses": 7,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Tahoma": {
+   "uses": 6,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "DejaVu Sans": {
+   "uses": 6,
+   "resolved": "DejaVuSans@2.37",
+   "err_em": 0.0004736295517440933,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05747532248187764
+  },
+  "Times New Roman": {
+   "uses": 6,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 0.11556746950888075,
+   "second": "LiberationSans-BoldItalic@2.00.1",
+   "second_err_em": 0.12319448869787356
+  },
+  "Allerta Stencil": {
+   "uses": 6,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "DejaVu Sans:style=Bold": {
+   "uses": 6,
+   "resolved": "DejaVuSans-Bold@2.37",
+   "err_em": 0.0004874477220170154,
+   "second": "LiberationSans-Bold@2.00.1",
+   "second_err_em": 0.09393984161478353
+  },
+  "Liberation Sans:style=bold": {
+   "uses": 6,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Liberation Sans:style=Bold Italic": {
+   "uses": 6,
+   "resolved": "LiberationSans-BoldItalic@2.00.1",
+   "err_em": 7.617772402157507e-05,
+   "second": "LiberationSans-Italic@2.00.1",
+   "second_err_em": 0.08621047452135228
+  },
+  "Alfa Slab One": {
+   "uses": 6,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Bitstream Vera Sans:style=Bold": {
+   "uses": 5,
+   "resolved": "DejaVuSans-Bold@2.37",
+   "err_em": 0.0004874477220170154,
+   "second": "LiberationSans-Bold@2.00.1",
+   "second_err_em": 0.09393984161478353
+  },
+  "Times New Roman:style=Bold": {
+   "uses": 5,
+   "resolved": "LiberationMono-Bold@2.00.1",
+   "err_em": 0.09909291515364575,
+   "second": "LiberationSans-Bold@2.00.1",
+   "second_err_em": 0.10861795099908357
+  },
+  "Oswald": {
+   "uses": 5,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Verdana": {
+   "uses": 5,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Sirin Stencil": {
+   "uses": 5,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Ubuntu Mono:style=Bold": {
+   "uses": 5,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Arial Rounded MT Bold": {
+   "uses": 5,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Georgia": {
+   "uses": 5,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 0.11556746950888075,
+   "second": "LiberationSans-BoldItalic@2.00.1",
+   "second_err_em": 0.12319448869787356
+  },
+  "DIN Alternate": {
+   "uses": 5,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "impact": {
+   "uses": 5,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "LiberationSans": {
+   "uses": 4,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Orbitron": {
+   "uses": 4,
+   "resolved": "LiberationSans-Regular@2.00.1",
+   "err_em": 7.890524691858312e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05255603079873396
+  },
+  "Helvetica:Bold": {
+   "uses": 4,
+   "resolved": "LiberationSans-Bold@2.00.1",
+   "err_em": 8.013985320206771e-05,
+   "second": "LiberationMono-Bold@2.00.1",
+   "second_err_em": 0.05933720997630217
+  },
+  "Bitstream Vera Sans": {
+   "uses": 4,
+   "resolved": "DejaVuSans@2.37",
+   "err_em": 0.0004736295517440933,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.05747532248187764
+  },
+  "mono:bold": {
+   "uses": 4,
+   "resolved": "LiberationMono-Bold@2.00.1",
+   "err_em": 7.511873756960556e-05,
+   "second": "LiberationMono-Regular@2.00.1",
+   "second_err_em": 0.04922196906617782
+  }
+ },
+ "onshape_kerning": "none",
+ "kerning": {
+  "occ": "kern",
+  "openscad": "gpos",
+  "onshape": "none",
+  "note": "gf.text (Blender String to Curves) applies no pair kerning: a string with a pair the source kernel kerns is refused (or split into separately placed runs: translator)"
+ }
+}

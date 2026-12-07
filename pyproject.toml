@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "code-any-shape"
+dynamic = ["version"]
+description = "Code-Any-Shape: one image of an object in, an editable 3D program (GeoFunc) out."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "geofunc==1.0.1",                  # runs the programs in Blender 5.0.1
+    "geofunc-extra-objects==1.0.1",    # the curve add-on of gf.spiral and gf.lathe (GPL-2.0-or-later)
+    "numpy",
+    "pillow",
+    "pyarrow",                         # reads CAS-Bench (Parquet)
+    "scipy",
+    "trimesh==5.0.0",                  # surface sampling of the metrics: the version of the paper's evaluation
+    "torch",
+    "transformers>=5.12",
+    "flash-linear-attention>=0.5",     # fast kernels for the model's linear-attention layers
+]
+
+[project.optional-dependencies]
+vllm = ["vllm>=0.27"]
+
+[project.scripts]
+cas = "code_any_shape.cli:main"
+
+[project.urls]
+Homepage = "https://dyfcalid.github.io/code-any-shape/"
+Repository = "https://github.com/dyfcalid/code-any-shape"
+
+[tool.setuptools]
+packages = ["code_any_shape"]
+
+[tool.setuptools.package-data]
+code_any_shape = ["blender/*.py"]      # run inside Blender, not imported
+
+[tool.setuptools.dynamic]
+version = {attr = "code_any_shape.__version__"}

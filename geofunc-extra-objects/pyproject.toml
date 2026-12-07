@@ -1,0 +1,41 @@
+[project]
+name = "geofunc-extra-objects"
+version = "1.0.1"
+description = "Blender's former 'Extra Objects' curve add-on (unmodified), packaged for the GeoFunc runtime: the optional part of geofunc that two of its routes need (gf.spiral, gf.lathe of a curve object)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+# the distribution's author; the add-on's own authors are named in each of its files (NOTICE)
+authors = [{name = "Zehan Zheng"}]
+# The add-on is GPL-2.0-or-later except add_curve_celtic_links.py (MIT); the small locator module around it
+# is GPL-2.0-or-later.  NOTICE lists the files; LICENSES/ holds both texts.
+license = "GPL-2.0-or-later AND MIT"
+license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
+keywords = ["blender", "add-on", "curve", "geofunc"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+
+[project.urls]
+Homepage = "https://dyfcalid.github.io/code-any-shape/"
+Repository = "https://github.com/dyfcalid/code-any-shape"
+Issues = "https://github.com/dyfcalid/code-any-shape/issues"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["geofunc_extra_objects"]
+package-dir = {"" = "src"}
+# the add-on is data of this distribution (it imports bpy: it runs inside Blender only, never on the host)
+include-package-data = false
+
+[tool.setuptools.package-data]
+geofunc_extra_objects = ["MANIFEST.json", "add_curve_extra_objects/*.py"]
+
+[tool.setuptools.exclude-package-data]
+geofunc_extra_objects = ["add_curve_extra_objects/__pycache__/*", "add_curve_extra_objects/*.pyc"]

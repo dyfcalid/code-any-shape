@@ -1,0 +1,6 @@
+include LICENSE NOTICE README.md pyproject.toml MANIFEST.in
+recursive-include LICENSES *
+recursive-include tests *.py
+include src/geofunc_extra_objects/MANIFEST.json
+recursive-include src/geofunc_extra_objects/add_curve_extra_objects *.py
+global-exclude __pycache__/* *.py[co]

@@ -1,0 +1,25 @@
+{
+ "format": "geofunc-extra-objects-1",
+ "addon": "add_curve_extra_objects",
+ "addon_version": [
+  0,
+  1,
+  5
+ ],
+ "licence": "GPL-2.0-or-later",
+ "origin": "Blender's legacy 'Extra Objects' add-on (bl_info 0.1.5), as the GeoFunc reference runtime carried it (unmodified); add_curve_celtic_links.py: SPDX MIT (Adam Newgas)",
+ "tree_sha256": "274e3a3ced398d31b3f4fce4f8d61670af8af1609520adb60fa35a174fdbfab7",
+ "files": {
+  "__init__.py": "9fa2be9bb9a12e28d94ed0d7e6e44d42b5e70490817138b271b827ba695dc317",
+  "add_curve_aceous_galore.py": "a43d6a023aae43f20f1edfe0e579adeac6c7cde91643e1832d9a6ab1632bb2d4",
+  "add_curve_braid.py": "8ff498dfbe964bfeb441b573e83ea596a2d95c7dc5fdf725a6773deb5fe163aa",
+  "add_curve_celtic_links.py": "12b00fe6b30ac15756ba18f44c774a2e6581d094661c9db9b46cabd9de3ad56f",
+  "add_curve_curly.py": "b77904da1fb4f704816ddcedd4f6dfc0adfbc8de034e3a7420e5aa4f36e18e10",
+  "add_curve_simple.py": "c17d5191cdd4ab20940a4b5d774a0f541586fd4471aa20548098bb8bb9096850",
+  "add_curve_spirals.py": "ed2c330829c70da7ea07aabc0f2d6659fc13f7bee9e0636b623d53e5c435a15b",
+  "add_curve_spirofit_bouncespline.py": "ff833ab1ced1749d58d6383c61b5b221384c9c09d32045dd9376c5f134001c99",
+  "add_curve_torus_knots.py": "05fabde19ff8f137ea751f7d93151f8fa609573a2b38443941ba6f84eff37bc7",
+  "add_surface_plane_cone.py": "f39b6bebd618f6ff21e261cba44f0c640209c334d033b68268d5f9d693120195",
+  "beveltaper_curve.py": "7c5b0c2a13a2af6c63cb50d3df257c89673ebff8801550181a964d60866d5e31"
+ }
+}

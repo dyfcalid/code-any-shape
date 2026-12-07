@@ -1,0 +1,73 @@
+geofunc -- NOTICE
+
+This distribution holds geofunc's own code (section 1) and third-party parts inside the runtime
+payload (section 2).  It carries no GPL file.  The licence expression of the distribution
+(pyproject.toml) is Apache-2.0 AND BSD-3-Clause AND MIT AND OFL-1.1 AND Bitstream-Vera.
+
+1. geofunc's own code
+   The host side (src/geofunc/*.py and src/geofunc/exec/) and the parts of the runtime payload
+   (src/geofunc/_runtime/: the runtime package geofunc_rt/, the worker, the runner, the sandbox's
+   system-call filter geofunc_rt/seccomp.py) that are not listed below.
+
+   Copyright 2026 Zehan Zheng.
+   Licensed under the Apache License, Version 2.0 (the "License"); you may not use these files
+   except in compliance with the License.  The text is in LICENSE (also LICENSES/Apache-2.0.txt).
+   Unless required by applicable law or agreed to in writing, software distributed under the
+   License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+   either express or implied.  See the License for the specific language governing
+   permissions and limitations under the License.
+
+2. Third-party parts carried inside the runtime payload (src/geofunc/_runtime/)
+   Each keeps its own licence.  The licence texts are in LICENSES/ (and in
+   src/geofunc/_runtime/LICENSES/); the payload's own record of every part, with origins and
+   changes, is src/geofunc/_runtime/LICENSE_MANIFEST.json.
+
+   a. GeoFunc core -- _runtime/geofunc_rt/_core/
+      Copied and trimmed from procfunc 0.35.1.  BSD-3-Clause, Copyright 2026 Princeton
+      University.  Text: LICENSES/procfunc-0.35.1.LICENSE (also _core/LICENSE); what was
+      copied and trimmed: _runtime/geofunc_rt/_core/NOTICE.  The names of the copyright
+      holder and of its contributors are not used to endorse or promote this distribution.
+
+   b. Generated geometry-node bindings -- _runtime/geofunc_rt/gn_v0/
+      Generated from procfunc 0.35.1's signatures and argument logic.  BSD-3-Clause (the
+      same notice as a).
+
+   c. MeshCoder bpy_lib -- _runtime/geofunc_rt/mc_bpylib.py
+      MIT, Copyright (c) 2025 Zhaoyang Lyu.  Text: LICENSES/MIT.txt and the file's header,
+      which also lists the changes made to it (six edits).
+
+   d. Fonts of gf.text -- _runtime/fonts/ (20 faces; licence text per face in
+      _runtime/fonts/licence/, the face list with sources in _runtime/fonts/store.json)
+        Apache-2.0 (11):  Arimo-Bold, Arimo-Regular, DroidSansMono-Regular, NotoSerif-Bold,
+                          OpenSans-Bold, OpenSans-BoldItalic, OpenSans-Italic,
+                          OpenSans-Regular, RobotoSlab-Bold, RobotoSlab-Regular, Tinos-Bold
+        OFL-1.1 (7):      AllertaStencil-Regular, LiberationMono-Bold, LiberationMono-Regular,
+                          LiberationSans-Bold, LiberationSans-BoldItalic, LiberationSans-Italic,
+                          LiberationSans-Regular
+        Bitstream Vera + public domain (DejaVu changes) (2):  DejaVuSans, DejaVuSans-Bold
+      Texts: LICENSES/Apache-2.0.txt, LICENSES/OFL-1.1.txt, LICENSES/Bitstream-Vera.txt.
+      NotoSerif-Bold (Noto Serif Bold, version 1.03) is attributed by its own name table,
+      "Licensed under the Apache License, Version 2.0"; the google/fonts directory it was taken
+      from (ofl/notoserif) ships OFL-1.1, whose text the store keeps as well
+      (_runtime/fonts/licence/ec660b17dff69058c2bbf122ca85ab83b920fce7.txt).
+      The fonts are distributed unmodified, with the software and not by themselves.  Where a
+      face came from a bundle rather than a public URL (the Liberation faces: the OpenSCAD
+      2026.10.01 AppImage; the DejaVu faces: Ubuntu's fonts-dejavu-core 2.37), store.json and
+      LICENSE_MANIFEST.json name the file's path inside that bundle and the licence text by the
+      store's own copy (licence/<sha1>.txt).
+
+   e. Behaviour re-implemented from Open CASCADE Technology 7.9.3 (shell joins, chamfer corner
+      rule, loft resampling) -- _runtime/geofunc_rt/words/cad_shell.py, cad_loft.py and
+      _runtime/geofunc_rt/cad.py.  No OCCT code is included (OCCT itself is LGPL-2.1 with an
+      exception).
+
+3. Not part of this distribution
+   - Blender's former bundled "Extra Objects" curve add-on (add_curve_extra_objects, 11 files,
+     GPL-2.0-or-later; one file MIT).  Two routes of the language run its operators
+     (gf.spiral, gf.lathe of a curve object).  It is the separate, optional distribution
+     geofunc-extra-objects, with its own NOTICE and licence texts; geofunc finds it when it is
+     installed (or named: extra_objects= / --extra-objects / $GEOFUNC_EXTRA_OBJECTS) and its
+     Blender workers register it when a program needs it.  Without it those two routes refuse
+     and every other program runs.
+   - Blender.  Programs run in an official Blender 5.0.1 (GPL-2.0-or-later / GPL-3.0-or-later,
+     download.blender.org) that the user installs.

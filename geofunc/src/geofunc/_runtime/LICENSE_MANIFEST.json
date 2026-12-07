@@ -1,0 +1,285 @@
+{
+ "format": "geofunc-payload-1",
+ "texts": {
+  "BSD-3-Clause": "LICENSES/BSD-3-Clause.txt",
+  "MIT": "LICENSES/MIT.txt",
+  "Apache-2.0": "LICENSES/Apache-2.0.txt",
+  "OFL-1.1": "LICENSES/OFL-1.1.txt",
+  "Bitstream-Vera": "LICENSES/Bitstream-Vera.txt"
+ },
+ "parts": [
+  {
+   "part": "geofunc core",
+   "paths": [
+    "geofunc_rt/_core/"
+   ],
+   "licence": "BSD-3-Clause",
+   "notice": [
+    "geofunc_rt/_core/LICENSE",
+    "geofunc_rt/_core/NOTICE",
+    "LICENSES/procfunc-0.35.1.LICENSE"
+   ],
+   "origin": "procfunc 0.35.1 (Copyright 2026 Princeton University), copied and trimmed"
+  },
+  {
+   "part": "generated GN bindings",
+   "paths": [
+    "geofunc_rt/gn_v0/"
+   ],
+   "licence": "BSD-3-Clause (notice)",
+   "notice": [
+    "geofunc_rt/_core/LICENSE"
+   ],
+   "origin": "procfunc 0.35.1's signatures and argument logic, copied verbatim by a binding generator"
+  },
+  {
+   "part": "MeshCoder bpy_lib",
+   "paths": [
+    "geofunc_rt/mc_bpylib.py"
+   ],
+   "licence": "MIT",
+   "notice": [
+    "LICENSES/MIT.txt",
+    "geofunc_rt/mc_bpylib.py (header)"
+   ],
+   "origin": "MeshCoder bpy_lib, Copyright (c) 2025 Zhaoyang Lyu",
+   "changes": [
+    "(1) no module-level addon_utils.enable('add_curve_extra_objects'): geofunc_rt/mc.py registers the add-on (the optional distribution geofunc-extra-objects) before the first call of a function that runs its operators",
+    "(2) no `import torch` (unreachable branches raise NameError)",
+    "(3) the header",
+    "(4) GEOMETRY-CHANGING: solidify(thickness=0) keeps its transform bake but adds no coincident second shell",
+    "(5) create_curve(location=, rotation=, scale=, offset=): an explicit gf.bezier's curve object transform / curve data offset (None = bpy_lib)",
+    "(6) every modifier made here is pinned to Blender 5.0.1's defaults right after it is made (geofunc_rt/modpin.py), before the function writes its own values"
+   ],
+   "header": "# Vendored from InternRobotics/MeshCoder, src/llama_recipes/blender_scripts/bpy_lib.py\n# (github.com/InternRobotics/MeshCoder, main archive dated 2025-08-17,\n#  sha256 c9400caffdc610d0f2b33a3ef638d8f322e75764f44f1117bea6ffb2f384cde3).\n#\n# MIT License -- Copyright (c) 2025 Zhaoyang Lyu\n# Permission is hereby granted, free of charge, to any person obtaining a copy\n# of this software and associated documentation files (the \"Software\"), to deal\n# in the Software without restriction, including without limitation the rights\n# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n# copies of the Software, and to permit persons to whom the Software is\n# furnished to do so, subject to the following conditions: The above copyright\n# notice and this permission notice shall be included in all copies or\n# substantial portions of the Software.  THE SOFTWARE IS PROVIDED \"AS IS\",\n# WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.\n#\n# The runtime of the MeshCoder-derived pf.shape helpers (geofunc_rt/mc.py)\n# replays these functions VERBATIM inside its bpy \"islands\", which is what makes\n# converted MeshCoder programs reproduce the released geometry exactly.  Six\n# edits, nothing else (diff against the pinned file to check):\n#   1. no module-level `addon_utils.enable(\"add_curve_extra_objects\")`: geofunc_rt/mc.py\n#      registers the add-on (the optional distribution\n#      geofunc-extra-objects, GPL-2.0-or-later) before the first call of a function\n#      that runs its operators (mc.ADDON_FUNCS), not before every island;\n#   2. no `import torch`: only get_faces() and the 'MATRIX' rotation branch use\n#      it, and neither is reachable from geofunc_rt/mc.py (they raise NameError if called);\n#   3. this header;\n#   4. solidify(thickness=0) keeps its transform bake but adds no coincident second\n#      shell (same surface, no z-fighting in renders);\n#   5. create_curve(location=, rotation=, scale=, offset=): the curve OBJECT's transform / the curve data's\n#      offset of an explicit gf.bezier; None (every bpy_lib caller) = bpy_lib;\n#   6. every modifier made here is pinned to Blender 5.0.1's defaults right after it\n#      is made (`_pin`, geofunc_rt/modpin.py: registry MODIFIER_PINNED), before the function writes its own values:\n#      the same values a fresh modifier has, written explicitly; its import is relative,\n#      `from .modpin import pin as _pin` (geofunc_rt/modpin.py).\n# The runtime of geofunc's MeshCoder words is geofunc_rt/mc.py.\n# Runs under Blender's bundled Python only (bpy / bmesh / mathutils / numpy)."
+  },
+  {
+   "part": "add_curve_extra_objects add-on",
+   "paths": [],
+   "licence": "GPL-2.0-or-later -- NOT in this distribution",
+   "notice": [],
+   "origin": "Blender's legacy 'Extra Objects' add-on (bl_info version 0.1.5; not bundled with Blender since 4.2); shipped as a separate add-on directory, only registered by geofunc, no code copied; add_curve_celtic_links.py carries SPDX MIT (Adam Newgas); shipped in the optional distribution geofunc-extra-objects, registered on demand by geofunc_rt/mc.py (ADDON_FUNCS) from the directory the launcher gives the runner (--extra-objects)",
+   "shipped_in": "geofunc-extra-objects (the optional distribution; its NOTICE / LICENSE)"
+  },
+  {
+   "part": "gf.text fonts",
+   "paths": [
+    "fonts/"
+   ],
+   "licence": "per face (Apache-2.0, OFL-1.1, Bitstream-Vera + public domain)",
+   "notice": [
+    "fonts/licence/<licence_sha1>.txt"
+   ],
+   "faces": {
+    "AllertaStencil-Regular": {
+     "file": "fonts/sha1/18ed422b0876a76a7bfadf11d7e5944de36d3fb9.ttf",
+     "sha1": "18ed422b0876a76a7bfadf11d7e5944de36d3fb9",
+     "licence": "OFL-1.1",
+     "licence_file": "fonts/licence/5dfd7435d2dee846bd672b0ad62706da3d16a0c2.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/allertastencil/AllertaStencil-Regular.ttf",
+     "version": "1.x"
+    },
+    "Arimo-Bold": {
+     "file": "fonts/sha1/301e3a72da338e2e90515ca17fba21dacb6dc9a6.ttf",
+     "sha1": "301e3a72da338e2e90515ca17fba21dacb6dc9a6",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/arimo/Arimo-Bold.ttf",
+     "version": "1.x"
+    },
+    "Arimo-Regular": {
+     "file": "fonts/sha1/a2e9da478c2740dc405d0f8776f0af85e1a2af7c.ttf",
+     "sha1": "a2e9da478c2740dc405d0f8776f0af85e1a2af7c",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+     "source": "google/fonts@5e49edbd1875",
+     "url": "https://raw.githubusercontent.com/google/fonts/5e49edbd1875f214e0decae1e24b200066780fa8/apache/arimo/Arimo-Regular.ttf",
+     "version": "1.231"
+    },
+    "DejaVuSans": {
+     "file": "fonts/sha1/6b3f672990ebb62d01355cf21fdc63dc191f3cbc.ttf",
+     "sha1": "6b3f672990ebb62d01355cf21fdc63dc191f3cbc",
+     "licence": "Bitstream-Vera AND public-domain (DejaVu changes)",
+     "licence_file": "fonts/licence/ced4273fc44f83c1820df98cd628781c50b45264.txt",
+     "source": "system font: OCC Font_FontMgr resolves CadQuery's default font 'Arial' to it (the Z2C / CEV GT kernel)",
+     "url": "usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+     "version": "2.37 (Ubuntu fonts-dejavu-core)"
+    },
+    "DejaVuSans-Bold": {
+     "file": "fonts/sha1/5e1d6c63fb3ae0ff49706292693cdf28468fefa3.ttf",
+     "sha1": "5e1d6c63fb3ae0ff49706292693cdf28468fefa3",
+     "licence": "Bitstream-Vera AND public-domain (DejaVu changes)",
+     "licence_file": "fonts/licence/ced4273fc44f83c1820df98cd628781c50b45264.txt",
+     "source": "system font: OCC Font_FontMgr resolves CadQuery's default font 'Arial' to it (the Z2C / CEV GT kernel)",
+     "url": "usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+     "version": "2.37 (Ubuntu fonts-dejavu-core)"
+    },
+    "DroidSansMono-Regular": {
+     "file": "fonts/sha1/850b6a78cfdbc72f16f1d004f770201cbfb3b082.ttf",
+     "sha1": "850b6a78cfdbc72f16f1d004f770201cbfb3b082",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+     "source": "google/fonts@bfd28d000f58",
+     "url": "https://raw.githubusercontent.com/google/fonts/bfd28d000f58ed495f01bf5a3c07197413ea84bf/apache/droidsansmono/DroidSansMono-Regular.ttf",
+     "version": "1.001"
+    },
+    "LiberationMono-Bold": {
+     "file": "fonts/sha1/96429f1d58a45ffa36f21d1052d691a0cd11125c.ttf",
+     "sha1": "96429f1d58a45ffa36f21d1052d691a0cd11125c",
+     "licence": "OFL-1.1",
+     "licence_file": "fonts/licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+     "source": "OpenSCAD 2026.10.01 AppImage bundle",
+     "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationMono-Bold.ttf",
+     "version": "2.00.1"
+    },
+    "LiberationMono-Regular": {
+     "file": "fonts/sha1/302c90a3435f6768669be3b0796b32f02e02fb8c.ttf",
+     "sha1": "302c90a3435f6768669be3b0796b32f02e02fb8c",
+     "licence": "OFL-1.1",
+     "licence_file": "fonts/licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+     "source": "OpenSCAD 2026.10.01 AppImage bundle",
+     "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationMono-Regular.ttf",
+     "version": "2.00.1"
+    },
+    "LiberationSans-Bold": {
+     "file": "fonts/sha1/a0d57c98ca38be9116d6092579627a7081fcbe4d.ttf",
+     "sha1": "a0d57c98ca38be9116d6092579627a7081fcbe4d",
+     "licence": "OFL-1.1",
+     "licence_file": "fonts/licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+     "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+     "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-Bold.ttf",
+     "version": "2.00.1"
+    },
+    "LiberationSans-BoldItalic": {
+     "file": "fonts/sha1/0f5df9e807d295c0041778bc1391b012d618ac45.ttf",
+     "sha1": "0f5df9e807d295c0041778bc1391b012d618ac45",
+     "licence": "OFL-1.1",
+     "licence_file": "fonts/licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+     "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+     "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-BoldItalic.ttf",
+     "version": "2.00.1"
+    },
+    "LiberationSans-Italic": {
+     "file": "fonts/sha1/d32efb8d93b40015bdd255da1b3c86be6e8e202f.ttf",
+     "sha1": "d32efb8d93b40015bdd255da1b3c86be6e8e202f",
+     "licence": "OFL-1.1",
+     "licence_file": "fonts/licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+     "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+     "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-Italic.ttf",
+     "version": "2.00.1"
+    },
+    "LiberationSans-Regular": {
+     "file": "fonts/sha1/2122c950f2807bf8145f4e9aa68b73495f4e3c2e.ttf",
+     "sha1": "2122c950f2807bf8145f4e9aa68b73495f4e3c2e",
+     "licence": "OFL-1.1",
+     "licence_file": "fonts/licence/0898cb73de9283d38e6f4cef45ce79efbfafb0b2.txt",
+     "source": "OpenSCAD 2026.10.01 AppImage bundle (the Thingiverse GT kernel's own default font)",
+     "url": "usr/share/openscad/fonts/Liberation-2.00.1/ttf/LiberationSans-Regular.ttf",
+     "version": "2.00.1"
+    },
+    "NotoSerif-Bold": {
+     "file": "fonts/sha1/6ef9b1df3f4159052bcacc83e10eaa1be622f349.ttf",
+     "sha1": "6ef9b1df3f4159052bcacc83e10eaa1be622f349",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+     "source": "google/fonts@fc3851538502",
+     "url": "https://raw.githubusercontent.com/google/fonts/fc38515385021d838c296c6aa9d6342cee9e2047/ofl/notoserif/NotoSerif-Bold.ttf",
+     "version": "2016"
+    },
+    "OpenSans-Bold": {
+     "file": "fonts/sha1/c1691e8168b2596af8a00162bac60dbe605e9e36.ttf",
+     "sha1": "c1691e8168b2596af8a00162bac60dbe605e9e36",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/47b573e3824cd5e02a1a3ae99e2735b49e0256e4.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-Bold.ttf",
+     "version": "1.10"
+    },
+    "OpenSans-BoldItalic": {
+     "file": "fonts/sha1/cea7b25e625f8f42d09c3034aad8afd826e9941a.ttf",
+     "sha1": "cea7b25e625f8f42d09c3034aad8afd826e9941a",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/47b573e3824cd5e02a1a3ae99e2735b49e0256e4.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-BoldItalic.ttf",
+     "version": "1.10"
+    },
+    "OpenSans-Italic": {
+     "file": "fonts/sha1/f1692eac564e95023e4da341a1b89baae7a65155.ttf",
+     "sha1": "f1692eac564e95023e4da341a1b89baae7a65155",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/47b573e3824cd5e02a1a3ae99e2735b49e0256e4.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-Italic.ttf",
+     "version": "1.10"
+    },
+    "OpenSans-Regular": {
+     "file": "fonts/sha1/3564ed0b5363df5cf277c16e0c6bedc5a682217f.ttf",
+     "sha1": "3564ed0b5363df5cf277c16e0c6bedc5a682217f",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/47b573e3824cd5e02a1a3ae99e2735b49e0256e4.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/opensans/OpenSans-Regular.ttf",
+     "version": "1.10"
+    },
+    "RobotoSlab-Bold": {
+     "file": "fonts/sha1/97511afc2e192a22fd5946f553ee320b57050258.ttf",
+     "sha1": "97511afc2e192a22fd5946f553ee320b57050258",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/robotoslab/RobotoSlab-Bold.ttf",
+     "version": "1.x"
+    },
+    "RobotoSlab-Regular": {
+     "file": "fonts/sha1/912895e6bb9e05af3a1e58a1da417e992a71a324.ttf",
+     "sha1": "912895e6bb9e05af3a1e58a1da417e992a71a324",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/robotoslab/RobotoSlab-Regular.ttf",
+     "version": "1.x"
+    },
+    "Tinos-Bold": {
+     "file": "fonts/sha1/eefbefc01a0044ab2624cf62606b844b96c68491.ttf",
+     "sha1": "eefbefc01a0044ab2624cf62606b844b96c68491",
+     "licence": "Apache-2.0",
+     "licence_file": "fonts/licence/2b8b815229aa8a61e483fb4ba0588b8b6c491890.txt",
+     "source": "google/fonts@90abd17b4f97",
+     "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/apache/tinos/Tinos-Bold.ttf",
+     "version": "1.x"
+    }
+   }
+  },
+  {
+   "part": "OCCT-derived behaviour",
+   "paths": [
+    "geofunc_rt/words/cad_shell.py",
+    "geofunc_rt/words/cad_loft.py",
+    "geofunc_rt/cad.py"
+   ],
+   "licence": "no OCCT code (behaviour of OCCT 7.9.3, LGPL-2.1 with exception, re-implemented)",
+   "origin": "shell v2 ARC joins, chamfer corner rule, loft resampling"
+  },
+  {
+   "part": "geofunc runtime",
+   "paths": [
+    "geofunc_rt/",
+    "tools/exec_worker.py",
+    "geofunc_run.py"
+   ],
+   "licence": "Apache-2.0",
+   "origin": "GeoFunc's own code (Apache-2.0); the files listed in MANIFEST.json runtime_files that no other part names",
+   "notice": [
+    "LICENSES/Apache-2.0.txt"
+   ]
+  },
+  {
+   "part": "Blender (not shipped)",
+   "licence": "GPL-2.0-or-later / GPL-3.0-or-later",
+   "origin": "the package runs in an official Blender 5.0.1 (download.blender.org); Blender is not part of it"
+  }
+ ]
+}

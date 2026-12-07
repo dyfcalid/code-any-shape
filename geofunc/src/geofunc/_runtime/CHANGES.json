@@ -1,0 +1,16 @@
+{
+ "format": "geofunc-runtime-changes-1",
+ "base": {
+  "version": "1.0.1",
+  "runtime_sha256": "3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9",
+  "registry_version": "1.0",
+  "origin": "the runtime of geofunc 1.0.1"
+ },
+ "changes": [],
+ "result": {
+  "geofunc": "1.0.1",
+  "runtime_sha256": "3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9",
+  "runtime_files": 123,
+  "registry_version": "1.0"
+ }
+}

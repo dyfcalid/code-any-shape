@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "Code-Any-Shape"
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/dyfcalid/code-any-shape"
+url: "https://dyfcalid.github.io/code-any-shape/"
+authors:
+  - {given-names: Zehan, family-names: Zheng}
+  - {given-names: Wei, family-names: Cao}
+  - {given-names: Chenlong, family-names: Wang}
+  - {given-names: Xingrui, family-names: Wang}
+  - {given-names: Esther, family-names: Xu Fei}
+  - {given-names: Jianwen, family-names: Xie}
+  - {given-names: Yaoyao, family-names: Liu}
+  - {given-names: Jieneng, family-names: Chen}
+  - {given-names: Alan, family-names: Yuille}
+preferred-citation:
+  type: article
+  title: "Code Any Shape: Feedforward 3D Program Generation from a Single Image"
+  journal: "arXiv preprint arXiv:2612.11712"
+  year: 2026
+  url: "https://arxiv.org/abs/2612.11712"
+  authors:
+    - {given-names: Zehan, family-names: Zheng}
+    - {given-names: Wei, family-names: Cao}
+    - {given-names: Chenlong, family-names: Wang}
+    - {given-names: Xingrui, family-names: Wang}
+    - {given-names: Esther, family-names: Xu Fei}
+    - {given-names: Jianwen, family-names: Xie}
+    - {given-names: Yaoyao, family-names: Liu}
+    - {given-names: Jieneng, family-names: Chen}
+    - {given-names: Alan, family-names: Yuille}

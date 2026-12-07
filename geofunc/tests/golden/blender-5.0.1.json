@@ -1,0 +1,199 @@
+{
+ "about": "golden digests of tests/programs/*.py, recorded with the reference runtime",
+ "blender": "Blender 5.0.1 (hash a3db93c5b259 built 2025-12-16 01:30:59)",
+ "digest": "h_geo: sha1 over the sorted distinct world positions and the sorted triangles (tests/meshsig.py; equal to the reference signature on every file)",
+ "programs": {
+  "array": {
+   "h_geo": "a39fdff66ecf93803491",
+   "n_pos": 52,
+   "n_tris": 100,
+   "n_verts": 52,
+   "seed": 3689163968
+  },
+  "bevel": {
+   "h_geo": "fe167b04d47ffba35e1c",
+   "n_pos": 96,
+   "n_tris": 188,
+   "n_verts": 96,
+   "seed": 3232503885
+  },
+  "box": {
+   "h_geo": "4f31ee956c021c722df5",
+   "n_pos": 8,
+   "n_tris": 12,
+   "n_verts": 8,
+   "seed": 653809279
+  },
+  "bracket": {
+   "h_geo": "1502d66696a31acc1a77",
+   "n_pos": 1322,
+   "n_tris": 2660,
+   "n_verts": 1322,
+   "seed": 297922272
+  },
+  "chamfer": {
+   "h_geo": "501ae09e7bcd28032898",
+   "n_pos": 12,
+   "n_tris": 20,
+   "n_verts": 12,
+   "seed": 529207417
+  },
+  "cut": {
+   "h_geo": "19c6fdef5a5802c29af2",
+   "n_pos": 146,
+   "n_tris": 296,
+   "n_verts": 146,
+   "seed": 931921125
+  },
+  "cylinder": {
+   "h_geo": "93895721e3f6b63d26af",
+   "n_pos": 64,
+   "n_tris": 124,
+   "n_verts": 64,
+   "seed": 100272485
+  },
+  "fillet": {
+   "h_geo": "d6b2878f23fce75cfb09",
+   "n_pos": 72,
+   "n_tris": 140,
+   "n_verts": 72,
+   "seed": 1731178684
+  },
+  "gn_curve": {
+   "h_geo": "168175134838f5b5369d",
+   "n_pos": 528,
+   "n_tris": 1052,
+   "n_verts": 528,
+   "seed": 229268966
+  },
+  "hole": {
+   "h_geo": "b030fda908e592f33c59",
+   "n_pos": 525,
+   "n_tris": 1054,
+   "n_verts": 525,
+   "seed": 971916625
+  },
+  "intersect_hull": {
+   "h_geo": "c3a1ef8c8130d4eb3c1d",
+   "n_pos": 606,
+   "n_tris": 1204,
+   "n_verts": 606,
+   "seed": 391459554
+  },
+  "lathe": {
+   "h_geo": "b6fa230215368ed7d83e",
+   "n_pos": 194,
+   "n_tris": 384,
+   "n_verts": 194,
+   "seed": 2133326845
+  },
+  "lathe_bezier": {
+   "h_geo": "240096c0d2e1a8a65631",
+   "n_pos": 4800,
+   "n_tris": 9600,
+   "n_verts": 4800,
+   "seed": 2667412414
+  },
+  "loft": {
+   "h_geo": "55b87db382db13425928",
+   "n_pos": 3147,
+   "n_tris": 6340,
+   "n_verts": 3172,
+   "seed": 3313854129
+  },
+  "mirror": {
+   "h_geo": "ea1dd6a6bc60ffd7c1af",
+   "n_pos": 20,
+   "n_tris": 32,
+   "n_verts": 20,
+   "seed": 1394529
+  },
+  "mirror_subsurf": {
+   "h_geo": "65fe78cb2cb45b74d6ba",
+   "n_pos": 42,
+   "n_tris": 80,
+   "n_verts": 50,
+   "seed": 1119524558
+  },
+  "polar": {
+   "h_geo": "68f2e7f9a215947351e6",
+   "n_pos": 448,
+   "n_tris": 892,
+   "n_verts": 448,
+   "seed": 4145206050
+  },
+  "primitives": {
+   "h_geo": "36ba297433f349bcb653",
+   "n_pos": 1148,
+   "n_tris": 2284,
+   "n_verts": 1148,
+   "seed": 1414639048
+  },
+  "random_boxes": {
+   "h_geo": "f8a27534f3c3e6241595",
+   "n_pos": 48,
+   "n_tris": 72,
+   "n_verts": 48,
+   "seed": 462007086
+  },
+  "shell": {
+   "h_geo": "407072365002f5365f56",
+   "n_pos": 16,
+   "n_tris": 28,
+   "n_verts": 16,
+   "seed": 3462618190
+  },
+  "solid_profile": {
+   "h_geo": "99e2392400787b988473",
+   "n_pos": 138,
+   "n_tris": 276,
+   "n_verts": 138,
+   "seed": 766123294
+  },
+  "solid_rounded": {
+   "h_geo": "3001595d89de6db9b676",
+   "n_pos": 136,
+   "n_tris": 272,
+   "n_verts": 136,
+   "seed": 2147202582
+  },
+  "sweep": {
+   "h_geo": "1e519db6396faf1ede8b",
+   "n_pos": 156,
+   "n_tris": 308,
+   "n_verts": 156,
+   "seed": 3755161494
+  },
+  "text": {
+   "h_geo": "79bbe10c2a9516375972",
+   "n_pos": 7280,
+   "n_tris": 14540,
+   "n_verts": 7280,
+   "seed": 2553126462
+  },
+  "text_builtin": {
+   "h_geo": "c474c7b9569cb1a87581",
+   "n_pos": 2462,
+   "n_tris": 4924,
+   "n_verts": 2462,
+   "seed": 2826741761
+  },
+  "tube": {
+   "h_geo": "103c21380f5234230a45",
+   "n_pos": 444,
+   "n_tris": 884,
+   "n_verts": 444,
+   "seed": 97283173
+  },
+  "union": {
+   "h_geo": "7935b17ffad65303cf1d",
+   "n_pos": 474,
+   "n_tris": 944,
+   "n_verts": 474,
+   "seed": 4013946627
+  }
+ },
+ "recorded": "2026-11-24",
+ "runs": 2,
+ "seed": "seed_for(<program name>)"
+}

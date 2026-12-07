@@ -1,0 +1,25 @@
+geofunc-extra-objects -- NOTICE
+
+This distribution carries Blender's former bundled "Extra Objects" curve add-on, unmodified:
+
+  src/geofunc_extra_objects/add_curve_extra_objects/   (11 files; bl_info version 0.1.5)
+    Copyright 2010-2022 Blender Foundation and the add-on's authors (each file names its own).
+    GPL-2.0-or-later -- the text is LICENSE (also LICENSES/GPL-2.0-or-later.txt).
+    add_curve_celtic_links.py: Copyright 2013 Adam Newgas, MIT -- LICENSES/MIT.txt.
+
+  src/geofunc_extra_objects/__init__.py, MANIFEST.json   (a locator: where the add-on is, its file hashes),
+  tests/run.py, and the packaging files pyproject.toml, setup.cfg, MANIFEST.in, README.md, NOTICE and .gitignore
+  (with the metadata a build writes from them: PKG-INFO, *.egg-info/, the wheel's .dist-info/)
+    Copyright 2026 Zehan Zheng.  GPL-2.0-or-later, like the add-on they serve.
+
+  The distribution's licence expression (pyproject.toml): GPL-2.0-or-later AND MIT.
+
+Blender stopped bundling the add-on with 4.2; it is published as an extension since.  The files here are the ones the
+GeoFunc reference runtime carried (tree hash 274e3a3c...; MANIFEST.json lists each
+file's sha256), the copies the reference meshes of the GeoFunc corpus were built with.
+
+Why a separate distribution: GeoFunc itself (the pip distribution `geofunc`) is Apache-2.0 and carries no GPL file.
+Two routes of its language run this add-on's operators (curve.simple, curve.spirals): gf.spiral(...) and
+gf.lathe(<a curve object>).  With this distribution installed, geofunc finds it (or is told where it is:
+extra_objects= / --extra-objects / $GEOFUNC_EXTRA_OBJECTS) and its Blender workers register the add-on when one of
+those routes runs; without it, those routes refuse with an error that names this distribution and nothing else changes.

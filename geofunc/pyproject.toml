@@ -1,0 +1,56 @@
+[project]
+name = "geofunc"
+dynamic = ["version"]
+authors = [{name = "Zehan Zheng"}]
+description = "GeoFunc: a functional geometry language. Short Python programs over `gf` that build a mesh, executed in Blender 5.0.1."
+readme = "README.md"
+# The host side (launcher, sandbox, command line) is standard library only and runs on any
+# Python from 3.11.  The runtime itself runs inside Blender 5.0.1, on Blender's own Python 3.11.
+requires-python = ">=3.11"
+dependencies = []
+# The licence expression covers every file of the distribution: geofunc's own code and data,
+# Apache-2.0 (LICENSE), and the runtime payload's third-party parts -- the core copied from
+# procfunc 0.35.1 and the node bindings generated from it (BSD-3-Clause), MeshCoder's bpy_lib
+# (MIT), the fonts of gf.text (Apache-2.0, OFL-1.1, Bitstream Vera).  NOTICE lists each part;
+# LICENSES/ holds the texts.
+license = "Apache-2.0 AND BSD-3-Clause AND MIT AND OFL-1.1 AND Bitstream-Vera"
+license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
+keywords = ["geometry", "3d", "cad", "blender", "procedural", "mesh"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+
+[project.urls]
+Homepage = "https://dyfcalid.github.io/code-any-shape/"
+Documentation = "https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/docs/spec.md"
+Repository = "https://github.com/dyfcalid/code-any-shape"
+Issues = "https://github.com/dyfcalid/code-any-shape/issues"
+Changelog = "https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/CHANGELOG.md"
+
+[project.scripts]
+geofunc = "geofunc.cli:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["geofunc", "geofunc.exec"]
+package-dir = {"" = "src"}
+# The runtime payload is data, not importable modules of this distribution: only the files
+# named below are shipped, exactly as they are in the source tree (MANIFEST.json lists them).
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "geofunc.__version__"}
+
+[tool.setuptools.package-data]
+geofunc = ["_runtime/*", "_runtime/**/*"]
+
+[tool.setuptools.exclude-package-data]
+geofunc = ["_runtime/**/__pycache__/*", "_runtime/**/*.pyc"]

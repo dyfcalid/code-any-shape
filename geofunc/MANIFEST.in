@@ -1,0 +1,7 @@
+# the source distribution: everything a checkout has, bytecode aside
+include LICENSE README.md CHANGELOG.md NOTICE pyproject.toml MANIFEST.in
+recursive-include LICENSES *
+recursive-include docs *
+recursive-include tests *.py *.json
+recursive-include src/geofunc/_runtime *
+global-exclude __pycache__/* *.py[co]

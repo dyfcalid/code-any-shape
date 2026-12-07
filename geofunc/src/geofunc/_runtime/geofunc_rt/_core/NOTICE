@@ -1,0 +1,75 @@
+geofunc core (geofunc_rt/_core) -- NOTICE
+
+Source: procfunc 0.35.1 (PyPI wheel procfunc-0.35.1, BSD-3-Clause, Copyright 2026 Princeton University;
+licence text in LICENSE), as installed into Blender 5.0.1 for linux-x64 (.../site-packages/procfunc).
+Built by the development repository's core builder build_core.py (copy and trim, no rewrite).
+
+Copied modules (39 of 82; 9050 of 27762 lines kept), each trimmed to the statements the
+static reference closure keeps (closure_static.py rules; seeds in BUILD.json):
+  procfunc  (41 / 83 lines)
+  procfunc.compute_graph  (31 / 53 lines)
+  procfunc.compute_graph.compute_graph  (32 / 32 lines)
+  procfunc.compute_graph.node  (155 / 185 lines)
+  procfunc.compute_graph.operators_info  (90 / 90 lines)
+  procfunc.compute_graph.util  (128 / 367 lines)
+  procfunc.context  (85 / 85 lines)
+  procfunc.nodes  (55 / 55 lines)
+  procfunc.nodes.color  (96 / 345 lines)
+  procfunc.nodes.execute.construct_nodes  (268 / 268 lines)
+  procfunc.nodes.execute.construct_operator  (277 / 277 lines)
+  procfunc.nodes.execute.construct_special_cases  (361 / 361 lines)
+  procfunc.nodes.execute.construct_standard  (353 / 353 lines)
+  procfunc.nodes.execute.execute  (323 / 338 lines)
+  procfunc.nodes.execute.infer_runtime_data_type  (233 / 233 lines)
+  procfunc.nodes.execute.realize  (232 / 244 lines)
+  procfunc.nodes.execute.util  (314 / 350 lines)
+  procfunc.nodes.func  (445 / 1115 lines)
+  procfunc.nodes.geo  (1807 / 4515 lines)
+  procfunc.nodes.math  (556 / 899 lines)
+  procfunc.nodes.shader  (452 / 1501 lines)
+  procfunc.nodes.texture  (66 / 722 lines)
+  procfunc.nodes.types  (338 / 338 lines)
+  procfunc.nodes.util  (0 / 0 lines)
+  procfunc.nodes.util.bindings_util  (392 / 392 lines)
+  procfunc.nodes.util.bpy_node_info  (344 / 363 lines)
+  procfunc.nodes.util.node_function  (212 / 219 lines)
+  procfunc.ops  (16 / 26 lines)
+  procfunc.ops._util  (139 / 275 lines)
+  procfunc.ops.attr  (127 / 429 lines)
+  procfunc.ops.mesh  (133 / 1467 lines)
+  procfunc.ops.object  (63 / 250 lines)
+  procfunc.ops.primitives  (0 / 32 lines)
+  procfunc.ops.primitives.mesh  (70 / 358 lines)
+  procfunc.types  (316 / 343 lines)
+  procfunc.util  (0 / 0 lines)
+  procfunc.util.bpy_info  (147 / 147 lines)
+  procfunc.util.log  (41 / 96 lines)
+  procfunc.util.pytree  (312 / 349 lines)
+
+Local changes (every one listed):
+  1. imports: every absolute `procfunc` import rewritten to the package-relative spelling (99 statements); `import procfunc as pf` binds this package
+  2. trim: statements outside the closure removed; an emptied block gets `pass`; `__all__` lists cut to the names the trimmed module binds
+  3. each copied file starts with a one-line provenance comment
+  4. __init__.py: tracer registrations + util.manifest import removed (registries read only by procfunc.trace)
+  5. nodes/__init__.py: pandas / tracer / manifest imports and the compositor module removed
+  6. nodes/__init__.py: tracer autowrap registrations removed
+  7. nodes/__init__.py: to_compositor (compositor trees) not imported
+  8. nodes/__init__.py: NODES_MANIFEST (a pandas DataFrame read only by the transpiler / gn_gen introspect) not loaded
+  9. nodes/types.py: util.manifest.module_path re-implemented locally (frame filter of _node_definition_metadata)
+  10. nodes/util/node_function.py: tracer.TraceLevel + register_trace_target re-implemented (checks + errors kept, no registry)
+  11. nodes/util/node_function.py: trace capture branch (reached only inside procfunc.trace) raises
+  12. ops/__init__.py: pandas / tracer / manifest imports removed
+  13. ops/__init__.py: tracer registrations + OPS_MANIFEST removed
+  14. random.py: 17 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  15. nodes/execute/execute.py: 9 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  16. ops/collection.py: 1 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  17. ops/curve.py: 1 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  18. ops/mesh.py: 47 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  19. ops/object.py: 8 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  20. ops/uv.py: 6 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  21. ops/primitives/light.py: 5 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)
+  22. compat50.py (new): the execute half of pf_compat (the development repository's procfunc-era compat module: its own code, not procfunc's) copied function by function and applied at package import (its docstring lists the patches); E1 / E6 / E7 / E9 / T1-T4 not copied
+  23. nodes/_served.py (new): the names of the procfunc node functions the generated bindings (geofunc_rt/gn_v0) serve under gen deep
+  24. the package data files (nodes/manifest.json, ops/manifest.json) are not copied (read only through pandas by the transpiler)
+
+Dropped (not copied): procfunc.tracer, procfunc.transpiler, procfunc.codegen, procfunc.cli, procfunc.transforms, procfunc.nodes.compositor, procfunc.util.manifest, and every module the closure does not reach (BUILD.json lists all modules with their lines).

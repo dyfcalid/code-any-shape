@@ -1,0 +1,614 @@
+{
+ "all_cut": {
+  "__init__.py": [
+   "control",
+   "color",
+   "random",
+   "tracer",
+   "transforms",
+   "Shader",
+   "NodeDataType",
+   "trace",
+   "RNG",
+   "module_path"
+  ],
+  "compute_graph/__init__.py": [
+   "MethodCallNode",
+   "MutatedArgumentNode",
+   "normalize_args_to_kwargs",
+   "AttributeProxy",
+   "Proxy",
+   "LiteralConstant",
+   "graph_nodes_equal",
+   "transform_compute_graph",
+   "traverse_breadth_first",
+   "traverse_depth_first_node",
+   "usages_per_node"
+  ],
+  "nodes/__init__.py": [
+   "compositor",
+   "to_compositor"
+  ],
+  "ops/__init__.py": [
+   "collection",
+   "file",
+   "modifier",
+   "curve",
+   "uv"
+  ],
+  "ops/attr.py": [
+   "get_attribute",
+   "read_attribute",
+   "write_attribute",
+   "world_to_local",
+   "write_vertex_positions",
+   "polygon_areas",
+   "uv_coords",
+   "write_uv_coords",
+   "uv_coords_new",
+   "bbox_corners",
+   "bbox_min_max",
+   "edge_lengths",
+   "edge_centers",
+   "edge_directions",
+   "loop_starts",
+   "loop_totals",
+   "loop_edge_indices",
+   "loop_vertex_indices",
+   "material_index",
+   "write_material_index"
+  ],
+  "types.py": [
+   "CameraObject",
+   "EmptyObject",
+   "ArmatureObject",
+   "LatticeObject",
+   "LightProbeObject",
+   "MetaObject",
+   "ValueRange"
+  ]
+ },
+ "builder": "build_core.py (the development repository's core builder)",
+ "builder_sha256": "de2b2b9e1787fcc48af001ea231f643d7c9685eb2e46d85d74525011661f8a36",
+ "closure_static_sha256": "4330fb9e9b74ab57cca7a462cd1ffdaf99d4b2f7362912bff48b954df1fd1b40",
+ "compat50": {
+  "assigns": [
+   "_ENUM_MSG",
+   "_SYNONYMS",
+   "_REMOVED_SOCKETS",
+   "_EXEC_STATE"
+  ],
+  "edits": [
+   {
+    "function": "install_exec",
+    "why": "E1 binding: curve_to_mesh(scale=) is gn_v0's binding under gen deep"
+   },
+   {
+    "function": "install_exec",
+    "why": "E6 delete (0 rows) / E9 frozen (procfunc.ops.modifier: bridge rows only)"
+   },
+   {
+    "function": "install_attr_domain_shim",
+    "why": "E7 delete: procfunc's _subgraph_call_procnode runs unchanged; a counter of the unannotated calls replaces the shim"
+   }
+  ],
+  "functions": [
+   "_norm",
+   "_menu_candidates",
+   "_set_menu_socket",
+   "install_default_broadcast",
+   "install_float_curve_handles",
+   "install_primary_output_shim",
+   "install_legacy_normals_shim",
+   "install_attr_domain_shim",
+   "_face_key",
+   "_canonical_order",
+   "_rebuild_canonical",
+   "install_uv_sphere_order_shim",
+   "install_exec"
+  ],
+  "identifiers_from": "procfunc/codegen/identifiers.py bpy_name_to_pythonid + pascal_to_snake",
+  "sha256": "cb7f7ba941db7c148d6079b865dc4514bfae68460a499660dd17d004a80cf98f",
+  "source": "pf_compat (the development repository's procfunc-era compat module)"
+ },
+ "coverage_kept_sha256": "41c24418ca0df5e3cc5512bd4913d43a431f90bc9f03e98d3635cf9acba72969",
+ "files": [
+  "__init__.py",
+  "compat50.py",
+  "compute_graph/__init__.py",
+  "compute_graph/compute_graph.py",
+  "compute_graph/node.py",
+  "compute_graph/operators_info.py",
+  "compute_graph/util.py",
+  "context.py",
+  "nodes/__init__.py",
+  "nodes/_served.py",
+  "nodes/color.py",
+  "nodes/execute/construct_nodes.py",
+  "nodes/execute/construct_operator.py",
+  "nodes/execute/construct_special_cases.py",
+  "nodes/execute/construct_standard.py",
+  "nodes/execute/execute.py",
+  "nodes/execute/infer_runtime_data_type.py",
+  "nodes/execute/realize.py",
+  "nodes/execute/util.py",
+  "nodes/func.py",
+  "nodes/geo.py",
+  "nodes/math.py",
+  "nodes/shader.py",
+  "nodes/texture.py",
+  "nodes/types.py",
+  "nodes/util/__init__.py",
+  "nodes/util/bindings_util.py",
+  "nodes/util/bpy_node_info.py",
+  "nodes/util/node_function.py",
+  "ops/__init__.py",
+  "ops/_util.py",
+  "ops/attr.py",
+  "ops/mesh.py",
+  "ops/object.py",
+  "ops/primitives/__init__.py",
+  "ops/primitives/mesh.py",
+  "types.py",
+  "util/__init__.py",
+  "util/bpy_info.py",
+  "util/log.py",
+  "util/pytree.py"
+ ],
+ "lines": {
+  "kept": 9050,
+  "procfunc": 27762
+ },
+ "local_edits": [
+  {
+   "file": "__init__.py",
+   "why": "tracer registrations + util.manifest import removed (registries read only by procfunc.trace)"
+  },
+  {
+   "file": "nodes/__init__.py",
+   "why": "pandas / tracer / manifest imports and the compositor module removed"
+  },
+  {
+   "file": "nodes/__init__.py",
+   "why": "tracer autowrap registrations removed"
+  },
+  {
+   "file": "nodes/__init__.py",
+   "why": "to_compositor (compositor trees) not imported"
+  },
+  {
+   "file": "nodes/__init__.py",
+   "why": "NODES_MANIFEST (a pandas DataFrame read only by the transpiler / gn_gen introspect) not loaded"
+  },
+  {
+   "file": "nodes/types.py",
+   "why": "util.manifest.module_path re-implemented locally (frame filter of _node_definition_metadata)"
+  },
+  {
+   "file": "nodes/util/node_function.py",
+   "why": "tracer.TraceLevel + register_trace_target re-implemented (checks + errors kept, no registry)"
+  },
+  {
+   "file": "nodes/util/node_function.py",
+   "why": "trace capture branch (reached only inside procfunc.trace) raises"
+  },
+  {
+   "file": "ops/__init__.py",
+   "why": "pandas / tracer / manifest imports removed"
+  },
+  {
+   "file": "ops/__init__.py",
+   "why": "tracer registrations + OPS_MANIFEST removed"
+  },
+  {
+   "file": "random.py",
+   "why": "17 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  },
+  {
+   "file": "nodes/execute/execute.py",
+   "why": "9 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  },
+  {
+   "file": "ops/collection.py",
+   "why": "1 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  },
+  {
+   "file": "ops/curve.py",
+   "why": "1 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  },
+  {
+   "file": "ops/mesh.py",
+   "why": "47 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  },
+  {
+   "file": "ops/object.py",
+   "why": "8 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  },
+  {
+   "file": "ops/uv.py",
+   "why": "6 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  },
+  {
+   "file": "ops/primitives/light.py",
+   "why": "5 procfunc.tracer.primitive decorator line(s) / import removed (the decorator returns the function unchanged)"
+  }
+ ],
+ "modules": {
+  "procfunc": {
+   "keep_lines": 41,
+   "lines": 83
+  },
+  "procfunc.cli": {
+   "keep_lines": 0,
+   "lines": 3
+  },
+  "procfunc.cli.main": {
+   "keep_lines": 0,
+   "lines": 35
+  },
+  "procfunc.codegen": {
+   "keep_lines": 0,
+   "lines": 8
+  },
+  "procfunc.codegen.codegen": {
+   "keep_lines": 0,
+   "lines": 935
+  },
+  "procfunc.codegen.identifiers": {
+   "keep_lines": 0,
+   "lines": 605
+  },
+  "procfunc.codegen.repr": {
+   "keep_lines": 0,
+   "lines": 122
+  },
+  "procfunc.color": {
+   "keep_lines": 0,
+   "lines": 54
+  },
+  "procfunc.compute_graph": {
+   "keep_lines": 31,
+   "lines": 53
+  },
+  "procfunc.compute_graph.compute_graph": {
+   "keep_lines": 32,
+   "lines": 32
+  },
+  "procfunc.compute_graph.node": {
+   "keep_lines": 155,
+   "lines": 185
+  },
+  "procfunc.compute_graph.operators_info": {
+   "keep_lines": 90,
+   "lines": 90
+  },
+  "procfunc.compute_graph.proxy": {
+   "keep_lines": 0,
+   "lines": 177
+  },
+  "procfunc.compute_graph.util": {
+   "keep_lines": 128,
+   "lines": 367
+  },
+  "procfunc.context": {
+   "keep_lines": 85,
+   "lines": 85
+  },
+  "procfunc.control": {
+   "keep_lines": 0,
+   "lines": 171
+  },
+  "procfunc.nodes": {
+   "keep_lines": 55,
+   "lines": 55
+  },
+  "procfunc.nodes.color": {
+   "keep_lines": 96,
+   "lines": 345
+  },
+  "procfunc.nodes.compositor": {
+   "keep_lines": 0,
+   "lines": 2080
+  },
+  "procfunc.nodes.execute.construct_nodes": {
+   "keep_lines": 268,
+   "lines": 268
+  },
+  "procfunc.nodes.execute.construct_operator": {
+   "keep_lines": 277,
+   "lines": 277
+  },
+  "procfunc.nodes.execute.construct_special_cases": {
+   "keep_lines": 361,
+   "lines": 361
+  },
+  "procfunc.nodes.execute.construct_standard": {
+   "keep_lines": 353,
+   "lines": 353
+  },
+  "procfunc.nodes.execute.execute": {
+   "keep_lines": 323,
+   "lines": 338
+  },
+  "procfunc.nodes.execute.infer_runtime_data_type": {
+   "keep_lines": 233,
+   "lines": 233
+  },
+  "procfunc.nodes.execute.realize": {
+   "keep_lines": 232,
+   "lines": 244
+  },
+  "procfunc.nodes.execute.util": {
+   "keep_lines": 314,
+   "lines": 350
+  },
+  "procfunc.nodes.func": {
+   "keep_lines": 445,
+   "lines": 1115
+  },
+  "procfunc.nodes.geo": {
+   "keep_lines": 1807,
+   "lines": 4515
+  },
+  "procfunc.nodes.math": {
+   "keep_lines": 556,
+   "lines": 899
+  },
+  "procfunc.nodes.shader": {
+   "keep_lines": 452,
+   "lines": 1501
+  },
+  "procfunc.nodes.texture": {
+   "keep_lines": 66,
+   "lines": 722
+  },
+  "procfunc.nodes.types": {
+   "keep_lines": 338,
+   "lines": 338
+  },
+  "procfunc.nodes.util": {
+   "keep_lines": 0,
+   "lines": 0
+  },
+  "procfunc.nodes.util.bindings_util": {
+   "keep_lines": 392,
+   "lines": 392
+  },
+  "procfunc.nodes.util.bpy_node_info": {
+   "keep_lines": 344,
+   "lines": 363
+  },
+  "procfunc.nodes.util.node_function": {
+   "keep_lines": 212,
+   "lines": 219
+  },
+  "procfunc.ops": {
+   "keep_lines": 16,
+   "lines": 26
+  },
+  "procfunc.ops._util": {
+   "keep_lines": 139,
+   "lines": 275
+  },
+  "procfunc.ops.addons": {
+   "keep_lines": 0,
+   "lines": 59
+  },
+  "procfunc.ops.attr": {
+   "keep_lines": 127,
+   "lines": 429
+  },
+  "procfunc.ops.collection": {
+   "keep_lines": 0,
+   "lines": 89
+  },
+  "procfunc.ops.curve": {
+   "keep_lines": 0,
+   "lines": 17
+  },
+  "procfunc.ops.file": {
+   "keep_lines": 0,
+   "lines": 279
+  },
+  "procfunc.ops.mesh": {
+   "keep_lines": 133,
+   "lines": 1467
+  },
+  "procfunc.ops.modifier": {
+   "keep_lines": 0,
+   "lines": 604
+  },
+  "procfunc.ops.object": {
+   "keep_lines": 63,
+   "lines": 250
+  },
+  "procfunc.ops.primitives": {
+   "keep_lines": 0,
+   "lines": 32
+  },
+  "procfunc.ops.primitives.camera": {
+   "keep_lines": 0,
+   "lines": 45
+  },
+  "procfunc.ops.primitives.curve": {
+   "keep_lines": 0,
+   "lines": 71
+  },
+  "procfunc.ops.primitives.light": {
+   "keep_lines": 0,
+   "lines": 109
+  },
+  "procfunc.ops.primitives.mesh": {
+   "keep_lines": 70,
+   "lines": 358
+  },
+  "procfunc.ops.uv": {
+   "keep_lines": 0,
+   "lines": 265
+  },
+  "procfunc.random": {
+   "keep_lines": 0,
+   "lines": 244
+  },
+  "procfunc.tracer": {
+   "keep_lines": 0,
+   "lines": 35
+  },
+  "procfunc.tracer.decorator": {
+   "keep_lines": 0,
+   "lines": 118
+  },
+  "procfunc.tracer.patch": {
+   "keep_lines": 0,
+   "lines": 477
+  },
+  "procfunc.tracer.proxy": {
+   "keep_lines": 0,
+   "lines": 127
+  },
+  "procfunc.tracer.trace": {
+   "keep_lines": 0,
+   "lines": 238
+  },
+  "procfunc.transforms": {
+   "keep_lines": 0,
+   "lines": 51
+  },
+  "procfunc.transforms.cleanup": {
+   "keep_lines": 0,
+   "lines": 217
+  },
+  "procfunc.transforms.convert": {
+   "keep_lines": 0,
+   "lines": 20
+  },
+  "procfunc.transforms.distribution": {
+   "keep_lines": 0,
+   "lines": 190
+  },
+  "procfunc.transforms.extract_materials": {
+   "keep_lines": 0,
+   "lines": 138
+  },
+  "procfunc.transforms.infer_distribution": {
+   "keep_lines": 0,
+   "lines": 356
+  },
+  "procfunc.transforms.parameters": {
+   "keep_lines": 0,
+   "lines": 15
+  },
+  "procfunc.transforms.util": {
+   "keep_lines": 0,
+   "lines": 35
+  },
+  "procfunc.transpiler": {
+   "keep_lines": 0,
+   "lines": 17
+  },
+  "procfunc.transpiler.bpy_to_computegraph": {
+   "keep_lines": 0,
+   "lines": 1391
+  },
+  "procfunc.transpiler.main": {
+   "keep_lines": 0,
+   "lines": 335
+  },
+  "procfunc.transpiler.parse_default_values": {
+   "keep_lines": 0,
+   "lines": 35
+  },
+  "procfunc.transpiler.parse_special_cases": {
+   "keep_lines": 0,
+   "lines": 158
+  },
+  "procfunc.types": {
+   "keep_lines": 316,
+   "lines": 343
+  },
+  "procfunc.util": {
+   "keep_lines": 0,
+   "lines": 0
+  },
+  "procfunc.util.bpy_data": {
+   "keep_lines": 0,
+   "lines": 39
+  },
+  "procfunc.util.bpy_info": {
+   "keep_lines": 147,
+   "lines": 147
+  },
+  "procfunc.util.camera": {
+   "keep_lines": 0,
+   "lines": 0
+  },
+  "procfunc.util.keyframe": {
+   "keep_lines": 0,
+   "lines": 70
+  },
+  "procfunc.util.log": {
+   "keep_lines": 41,
+   "lines": 96
+  },
+  "procfunc.util.manifest": {
+   "keep_lines": 0,
+   "lines": 122
+  },
+  "procfunc.util.pytree": {
+   "keep_lines": 312,
+   "lines": 349
+  },
+  "procfunc.util.teardown": {
+   "keep_lines": 0,
+   "lines": 51
+  }
+ },
+ "modules_kept": 39,
+ "modules_total": 82,
+ "procfunc_sha256": "488c834abc2cd8af44f62d573384f4fa1e4f67a8a0a088eff17f501aa5a1b0a5",
+ "rewritten_imports": 99,
+ "seeds": {
+  "seeds_B_kept": 134,
+  "seeds_start_used": 9,
+  "static_seed_files": 77
+ },
+ "served_by_gn_v0_not_copied": [
+  "nodes.func.combine_matrix",
+  "nodes.geo.attribute_domain_size",
+  "nodes.geo.convex_hull",
+  "nodes.geo.curve_arc",
+  "nodes.geo.curve_bezier",
+  "nodes.geo.curve_circle",
+  "nodes.geo.curve_endpoint_selection",
+  "nodes.geo.curve_line",
+  "nodes.geo.curve_to_mesh",
+  "nodes.geo.extrude_mesh",
+  "nodes.geo.fill_curve",
+  "nodes.geo.flip_faces",
+  "nodes.geo.input_index",
+  "nodes.geo.input_position",
+  "nodes.geo.input_spline_cyclic",
+  "nodes.geo.instance_on_points",
+  "nodes.geo.join_geometry",
+  "nodes.geo.merge_by_distance",
+  "nodes.geo.mesh_boolean",
+  "nodes.geo.mesh_boolean_intersect",
+  "nodes.geo.mesh_boolean_union",
+  "nodes.geo.mesh_cube",
+  "nodes.geo.mesh_line",
+  "nodes.geo.mesh_to_curve",
+  "nodes.geo.mesh_to_sdf_grid",
+  "nodes.geo.object_info",
+  "nodes.geo.realize_instances",
+  "nodes.geo.remove_attribute",
+  "nodes.geo.reverse_curve",
+  "nodes.geo.set_position",
+  "nodes.geo.set_shade_smooth",
+  "nodes.geo.store_named_attribute",
+  "nodes.geo.transform",
+  "nodes.geo.transform_by_matrix",
+  "nodes.math.combine_xyz",
+  "nodes.math.multiply"
+ ],
+ "served_names": 341
+}
