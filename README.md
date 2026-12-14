@@ -116,9 +116,21 @@ cas generate my_part.stl --rotate x90     # turn it upright first (degrees, Blen
 cas render my_part.stl                    # only the image the model reads
 ```
 
-**From other images.** The model was trained on gray renderings of single objects (`examples/images`). Any other
-image of one object on a plain background, or with an alpha mask, is converted first: background to black, the
-object reframed and turned gray. Real photographs and unusual viewpoints may work less well.
+**From other images.** The model was trained on gray renderings of single objects, seen upright from one angle
+(`examples/images`). Any other image of one object on a plain background, or with an alpha mask, is converted first:
+background to black, the object reframed and turned gray. On a busy background, cut the object out first, for example
+with [rembg](https://github.com/danielgatis/rembg). For real-world photos, there may be significant gaps in both
+appearance and pose, which can limit the model's performance. In such cases, the following approaches can be
+considered:
+
+- **Gray re-render** (appearance): estimate the surface normals, such as [MoGe-2](https://github.com/microsoft/MoGe),
+  and shade them like clay.
+- **Rebuild a mesh** (appearance and pose): reconstruct the object, such as
+  [SAM 3D Objects](https://github.com/facebookresearch/sam-3d-objects), then give the mesh to `cas generate`, which
+  renders it gray from the training angle (check it with `cas render` and set it upright with `--rotate`).
+
+We provide corresponding preprocessing implementations in the
+[online demo](https://huggingface.co/spaces/Dyfcalid/code-any-shape).
 
 **In Python.**
 

@@ -21,6 +21,7 @@ preferred-citation:
   journal: "arXiv preprint arXiv:2612.11712"
   year: 2026
   url: "https://arxiv.org/abs/2612.11712"
+  doi: "10.48550/arXiv.2612.11712"
   authors:
     - {given-names: Zehan, family-names: Zheng}
     - {given-names: Wei, family-names: Cao}
