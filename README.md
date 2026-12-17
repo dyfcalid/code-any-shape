@@ -36,6 +36,9 @@ shape, and the shape stays editable through its code: change a number and the sh
 
 ## News
 
+- **2026-12** · Results on [Sand3D-Bench](https://github.com/Sandflow-ai/sandflow-evals) added ([Results](#results)):
+  Code-Any-Shape still leads the open models in Rigid F1.
+- **2026-12** · [#3 Paper of the day](https://huggingface.co/papers/2612.11712) on Hugging Face Daily Papers.
 - **2026-12** · Paper, project page and online demo released, with GeoFunc 1.0 on PyPI, the model weights, the
   inference and evaluation code, CAS-Bench and a pilot release of CAS-600K.
 
@@ -193,6 +196,8 @@ cas bench --out runs/mine --meshes my_meshes/
 
 <img src="assets/results.png" width="100%" alt="Code-Any-Shape against the three strongest proprietary models on CAS-Bench (success rate 80.7% against 47.5%, 44.3% and 36.0%, the proprietary models writing Blender Python in a single pass without tools) and against the three strongest prior entries on 3DCodeBench, CADBench and BenchCAD">
 
+<img src="assets/sand3d_results.png" width="100%" alt="Rigid F1 on Sand3D-Bench, scored with Sandflow's own harness: on all 600 assets GPT-6.2 Sol 0.717, Code-Any-Shape 0.677, Dust 9B 0.666 and Dust 4B 0.663; excluding the nature scenes (300 assets) Code-Any-Shape 0.749, GPT-6.2 Sol 0.744, Dust 4B 0.651 and Dust 9B 0.648">
+
 <p align="center">
   <img src="assets/cost.png" width="75%" alt="Accuracy versus cost per object: Code-Any-Shape reaches F@0.02 80.5 at $0.0027, on par with the GPT-6 Astra coding agents at about 1/200 of their cost"><br>
   <em>Accuracy versus cost on 20 CAS-Bench test items.</em>
@@ -208,6 +213,12 @@ cas bench --out runs/mine --meshes my_meshes/
 - [x] CAS-600K pilot release
 - [ ] CAS-600K full release
 - [ ] Training code (SFT and RL)
+
+## Star History
+
+If you find Code-Any-Shape helpful, please give it a star ⭐
+
+[![Star History Chart](https://api.star-history.com/svg?repos=dyfcalid/code-any-shape)](https://star-history.com/#dyfcalid/code-any-shape&Date)
 
 ## Citation
 
