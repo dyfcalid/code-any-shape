@@ -1,30 +1,35 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The optional curve add-on: Blender's former "Extra Objects" add-on, in the distribution geofunc-extra-objects.
+"""Deprecated: geofunc 1.0.1's locator of the optional curve add-on (the distribution geofunc-extra-objects).
 
-GeoFunc carries no GPL file.  Two routes of the language run operators of that add-on (``curve.simple``,
-``curve.spirals``): ``gf.spiral(...)`` and ``gf.lathe(<a curve object>)``.  The add-on (GPL-2.0-or-later) ships as the
-separate, optional distribution ``geofunc-extra-objects``; when it is found, the launcher hands its directory to every
-Blender worker (``--extra-objects``), which registers the add-on the first time a program needs it.  Without it those
-two routes refuse (``refuse:<word>(extra_objects)``) and every other program runs exactly as with it.
+geofunc 1.0.1 ran two routes of the language -- ``gf.spiral(...)`` and ``gf.lathe(<a curve object>)`` -- through
+operators of Blender's former "Extra Objects" curve add-on, and this module found and verified that add-on.  Since
+1.0.2 those two routes are geofunc's own code (written with reference to the add-on's source, NOTICE 2f): no route
+uses the add-on, so there is nothing to find.  The module stays so that code written for 1.0.1 keeps importing and
+running (``import geofunc`` makes it available as ``geofunc.extra``, imported on first access); it will be removed in
+a later release.  Importing it issues a DeprecationWarning.
 
-Where it is looked for (the first that is named decides; a named one that does not verify is an error, never a reason
-to try the next):
+  find(extra_objects=None)    None: no add-on is used.  Nothing is looked up or verified, whatever is named.
+  report(extra_objects=None)  ``{"found": False, "ok": False, "used": False, ...}``: never raises.
+  tree_sha256(addon_dir)      the tree hash of an add-on directory, computed as in 1.0.1.
+  ExtraObjectsError           the same class as ``geofunc.ExtraObjectsError``; nothing raises it.
+  ENV_VAR, DIST, MODULE, ADDON, ADDON_TREE_SHA256, ADDON_FILES, LICENCE
+                              the 1.0.1 constants (``$GEOFUNC_EXTRA_OBJECTS`` is ignored).
 
-  1. the ``extra_objects=`` argument (``--extra-objects DIR`` on the command line): a directory that holds
-     ``add_curve_extra_objects/`` (or that directory itself); ``False`` = run without it;
-  2. the environment variable ``GEOFUNC_EXTRA_OBJECTS`` (the same; an empty value counts as unset);
-  3. the installed distribution ``geofunc-extra-objects`` (import name ``geofunc_extra_objects``).
-
-The add-on found must be the one GeoFunc's reference meshes were built with: its tree hash (every file below
-``add_curve_extra_objects/``, ``__pycache__`` skipped: ``<relative path>\\0<sha256>\\n`` in sorted order) must be
-``ADDON_TREE_SHA256``.  Standard library only; nothing here imports the add-on or bpy.
+Standard library only; nothing here imports the add-on or bpy.
 """
 from __future__ import annotations
 
 import hashlib
-import importlib
-import importlib.util
 import os
+import warnings
+
+from . import ExtraObjectsError
+
+warnings.warn("geofunc.extra is deprecated: since geofunc 1.0.2 no route uses the curve add-on "
+              "(geofunc-extra-objects); find() returns None", DeprecationWarning, stacklevel=2)
+
+__all__ = ["ENV_VAR", "DIST", "MODULE", "ADDON", "ADDON_TREE_SHA256", "ADDON_FILES", "LICENCE", "ExtraObjectsError",
+           "tree_sha256", "find", "report"]
 
 ENV_VAR = "GEOFUNC_EXTRA_OBJECTS"
 DIST = "geofunc-extra-objects"
@@ -35,12 +40,9 @@ ADDON_FILES = 11
 LICENCE = "GPL-2.0-or-later"
 
 
-class ExtraObjectsError(RuntimeError):
-    """The curve add-on that was named (argument, environment) or installed is not the verified one."""
-
-
 def tree_sha256(addon_dir) -> dict:
-    """{"sha256", "files"} of an add-on directory (module doc: the rule)."""
+    """{"sha256", "files"} of an add-on directory: sha256 over ``<relative path>\\0<sha256 of the file>\\n`` in sorted
+    order, every file below it but ``__pycache__`` and bytecode (the 1.0.1 rule)."""
     h, n = hashlib.sha256(), 0
     rows = []
     for d, dirs, names in os.walk(addon_dir):
@@ -57,62 +59,13 @@ def tree_sha256(addon_dir) -> dict:
     return {"sha256": h.hexdigest(), "files": n}
 
 
-def _root_of(path):
-    """the directory that holds add_curve_extra_objects/: `path` itself, or its parent when `path` is the add-on"""
-    path = os.path.abspath(os.fspath(path))
-    if os.path.basename(path.rstrip(os.sep)) == ADDON and os.path.isfile(os.path.join(path, "__init__.py")):
-        return os.path.dirname(path.rstrip(os.sep))
-    return path
-
-
-def _describe(root, source, version=None) -> dict:
-    addon = os.path.join(root, ADDON)
-    out = {"dir": root, "addon": addon, "source": source, "version": version, "licence": LICENCE,
-           "distribution": DIST}
-    if not os.path.isfile(os.path.join(addon, "__init__.py")):
-        out.update(ok=False, reason=f"no {ADDON}/ in {root}")
-        return out
-    th = tree_sha256(addon)
-    out.update(tree_sha256=th["sha256"], files=th["files"], ok=th["sha256"] == ADDON_TREE_SHA256)
-    if not out["ok"]:
-        out["reason"] = (f"its tree hash {th['sha256'][:16]} ({th['files']} files) is not the verified add-on's "
-                         f"{ADDON_TREE_SHA256[:16]} ({ADDON_FILES} files)")
-    return out
-
-
-def find(extra_objects=None) -> dict | None:
-    """The curve add-on to use (module doc: the order) as ``{"dir", "addon", "source", "version", "tree_sha256",
-    "files", "ok", ...}``, or None when none is named or installed (or ``extra_objects=False``).  A named or installed
-    one that does not verify raises ExtraObjectsError."""
-    if extra_objects is False:
-        return None
-    named = [(extra_objects, "argument"), (os.environ.get(ENV_VAR) or None, "$" + ENV_VAR)]
-    for value, source in named:
-        if value is not None and value is not True:
-            info = _describe(_root_of(value), source)
-            if not info["ok"]:
-                raise ExtraObjectsError(f"the curve add-on ({source}: {value}) cannot be used: {info['reason']}")
-            return info
-    try:
-        spec = importlib.util.find_spec(MODULE)
-    except (ImportError, ValueError):
-        spec = None
-    if spec is None:
-        return None
-    mod = importlib.import_module(MODULE)
-    info = _describe(mod.root(), f"installed distribution {DIST}", getattr(mod, "__version__", None))
-    if not info["ok"]:
-        raise ExtraObjectsError(f"the installed {DIST} at {mod.root()} cannot be used: {info['reason']}")
-    return info
+def find(extra_objects=None) -> None:
+    """None: since geofunc 1.0.2 no route uses the curve add-on (``extra_objects`` and ``$GEOFUNC_EXTRA_OBJECTS`` are
+    ignored; 1.0.1 returned the add-on found, or raised ExtraObjectsError for one that did not verify)."""
+    return None
 
 
 def report(extra_objects=None) -> dict:
-    """find() for `geofunc doctor`: never raises; ``{"found": bool, "ok": bool, ...}``"""
-    try:
-        info = find(extra_objects)
-    except ExtraObjectsError as e:
-        return {"found": True, "ok": False, "error": str(e), "licence": LICENCE, "distribution": DIST}
-    if info is None:
-        return {"found": False, "ok": False, "licence": LICENCE, "distribution": DIST,
-                "routes": "gf.spiral, gf.lathe(<curve object>) refuse without it"}
-    return dict(info, found=True)
+    """What `geofunc doctor` reported in 1.0.1, for the add-on that is no longer used: never raises."""
+    return {"found": False, "ok": False, "used": False, "licence": LICENCE, "distribution": DIST,
+            "routes": "gf.spiral, gf.lathe(<curve object>) need no add-on since geofunc 1.0.2"}

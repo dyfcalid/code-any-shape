@@ -45,23 +45,22 @@ def _mats():
     return C4, C4.transposed()
 
 
-EXTRA_OBJECTS_DIST = "geofunc-extra-objects"
-ADDON_FUNCS = ("create_arc_points", "create_circle", "create_oval", "create_polygon", "create_rectangle",
-               "create_spiral", "create_square", "create_star", "bezier_rotation", "star_curve_rotation")
-ADDON_STATE = {"registered": False, "calls": 0}
+# The bpy_lib functions that ran an operator of Blender's former "Extra Objects" curve add-on (curve.simple /
+# curve.spirals).  Since geofunc 1.0.2 the two the language reaches -- create_spiral (gf.spiral) and bezier_rotation
+# (gf.lathe of a curve object) -- take their curve objects from geofunc_rt/curve_objects.py (mc_bpylib edit 7); the
+# others are not reachable from the language and refuse if a route ever gets there.
+CURVE_ADDON_FUNCS = ("create_arc_points", "create_circle", "create_oval", "create_polygon", "create_rectangle",
+                     "create_square", "create_star", "star_curve_rotation")
 
 
-class ExtraObjectsMissing(ImportError):
-    """refuse:<word>(extra_objects): the route needs the curve add-on of the optional distribution geofunc-extra-objects
-    (GPL-2.0-or-later), which is not installed or not given to the runner"""
+class CurveAddonRoute(TypeError):
+    """refuse:<word>(curve_addon): a bpy_lib route that ran an operator of Blender's former 'Extra Objects' curve
+    add-on, which geofunc does not use"""
 
-    def __init__(self, word, detail=""):
-        self.word, self.reason, self.note = word, "extra_objects", f"refuse:{word}(extra_objects)"
-        super().__init__(
-            f"gf.{word}: {self.note}: this route (gf.spiral, gf.lathe of a curve object) needs Blender's former "
-            f"'Extra Objects' curve add-on, which is not part of geofunc (GPL-2.0-or-later): install the optional "
-            f"distribution {EXTRA_OBJECTS_DIST} (pip install {EXTRA_OBJECTS_DIST}), or name its directory with "
-            f"extra_objects= / --extra-objects / $GEOFUNC_EXTRA_OBJECTS" + (f" ({detail})" if detail else ""))
+    def __init__(self, word, fn):
+        self.word, self.reason, self.note = word, "curve_addon", f"refuse:{word}(curve_addon)"
+        super().__init__(f"gf.{word}: {self.note}: this route ({fn}) needs an operator of Blender's former "
+                         f"'Extra Objects' curve add-on, which geofunc does not use")
 
 
 def _front_word():
@@ -77,30 +76,14 @@ def _front_word():
     return None
 
 
-def _ensure_addon():
-    """curve.simple / curve.spirals: the legacy Extra Objects add-on (the optional distribution
-    geofunc-extra-objects, on sys.path when the runner was given it), registered once per process"""
-    import bpy
-    ADDON_STATE["calls"] += 1
-    if hasattr(bpy.types, "CURVE_OT_simple") and hasattr(bpy.types, "CURVE_OT_spirals"):
-        return
-    try:
-        import add_curve_extra_objects as m
-    except ImportError as e:
-        raise ExtraObjectsMissing(_front_word() or "curve", f"{type(e).__name__}: {e}") from None
-    m.register()
-    ADDON_STATE["registered"] = True
-
-
-def _needs_addon(fn):
-    """fn (a bpy_lib function of ADDON_FUNCS) with the add-on registered before it runs"""
+def _refuses(fn):
+    """fn (a bpy_lib function of CURVE_ADDON_FUNCS) as a refusal"""
     import functools
 
     @functools.wraps(fn)
     def call(*a, **k):
-        _ensure_addon()
-        return fn(*a, **k)
-    call._gf_needs_addon = True
+        raise CurveAddonRoute(_front_word() or "curve", fn.__name__)
+    call._gf_refuses = True
     return call
 
 
@@ -108,8 +91,8 @@ def B():
     global _B
     if _B is None:
         from . import mc_bpylib
-        for name in ADDON_FUNCS:                  # registration on demand (module comment above)
-            setattr(mc_bpylib, name, _needs_addon(getattr(mc_bpylib, name)))
+        for name in CURVE_ADDON_FUNCS:            # the add-on routes the language does not reach (above)
+            setattr(mc_bpylib, name, _refuses(getattr(mc_bpylib, name)))
         _B = mc_bpylib
     return _B
 
@@ -126,7 +109,6 @@ def reset():
     _N[0] = 0
     for k in STATS:
         STATS[k] = 0
-    ADDON_STATE["calls"] = 0              # add-on operator calls of this program (status gf_rt.addon_calls)
 
 
 def _nm(tag="o"):

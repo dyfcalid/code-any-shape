@@ -6,11 +6,66 @@
   "registry_version": "1.0",
   "origin": "the runtime of geofunc 1.0.1"
  },
- "changes": [],
+ "changes": [
+  {
+   "id": "own-curve-objects",
+   "version": "1.0.2",
+   "files": [
+    "geofunc_rt/curve_objects.py",
+    "geofunc_rt/mc_bpylib.py",
+    "geofunc_rt/mc.py",
+    "geofunc_rt/runtime.py",
+    "geofunc_run.py"
+   ],
+   "what": "gf.spiral and gf.lathe of a curve object take their curve objects from geofunc_rt/curve_objects.py, geofunc's own code (Apache-2.0), instead of running the operators curve.spirals / curve.simple of Blender's former 'Extra Objects' add-on (GPL-2.0-or-later): a functional reimplementation of the add-on's curve geometry, bit-identical in output, written with reference to the add-on's source and checked against its results.  It contains no file, comment, docstring or other text of the add-on -- apart from the identifiers of the operator, its properties and their values, which its error messages name -- and no line of its code (generic lines such as import bpy apart); its arithmetic coincides with the add-on's where bit-identical floating-point results require the same operations in the same order, and three of its local variable names are the add-on's (NOTICE 2f).  create_spiral's arguments convert as the operator's properties did (the same clamps; the same TypeError / ValueError for an invalid direction or turns); the other bpy_lib functions that ran the add-on are not reachable from the language and refuse with refuse:<word>(curve_addon); the runner accepts --extra-objects DIR and ignores it; gf_rt.addon_calls is gone",
+   "geometry": "unchanged",
+   "gated_runtime": "The replay below and the other release checks (2,025 evaluation programs, 15,000 frozen benchmark texts) ran on runtime ea931796ea332e32b91800ab8d38c871a602e59666ffd4b4e5aca383d82a44a2, a pre-release build of this change.  It differs from this release's runtime only in version mentions in comments and docstrings of geofunc_rt/curve_objects.py, geofunc_rt/mc.py, geofunc_rt/mc_bpylib.py and geofunc_run.py: with docstrings removed, their syntax trees are identical.  The conformance suite was run again on this release's runtime.",
+   "replay": {
+    "set": "7,345 programs of the Code-Any-Shape corpus (7,137 training, 65 validation and 143 test programs): every one whose text calls gf.spiral, or both gf.lathe and gf.bezier",
+    "programs": 7345,
+    "changed_routes": 5002,
+    "changed_routes_rule": "programs whose 1.0.1 status record has gf_rt.addon_calls > 0: 1,377 call gf.spiral, the others revolve a curve object",
+    "runtimes": "geofunc 1.0.1 with geofunc-extra-objects 1.0.1, and this change's pre-release runtime ea931796 (gated_runtime); Blender 5.0.1; both in one 16-CPU job",
+    "pooled": "every program in 15 pooled workers (150 programs a worker) on each runtime",
+    "isolated": "the 327 programs that this pooled replay or an earlier development replay did not find h_geo-equal, each in a process of its own: on 1.0.1 twice (A/A) and on this runtime once",
+    "tolerance_class": 1398,
+    "outside_class": {
+     "programs": 5947,
+     "on_changed_routes": 4849,
+     "same_h_geo": 5947
+    },
+    "class_pooled": {
+     "programs": 1398,
+     "on_changed_routes": 153,
+     "same_h_geo": 1180,
+     "tol_equal_tris": 209,
+     "beyond_tol_equal_tris": 9
+    },
+    "class_isolated_ab": {
+     "programs": 327,
+     "same_h_geo": 249,
+     "tol_equal_tris": 72,
+     "beyond_tol_equal_tris": 6
+    },
+    "class_isolated_aa_101": {
+     "programs": 327,
+     "same_h_geo": 317,
+     "tol_equal_tris": 9,
+     "beyond_tol_equal_tris": 1
+    },
+    "on_changed_routes": "every program h_geo-equal but 15 bridge lofts of the tolerance class, each within tol_equal_tris (positions at most 1.8e-7 d apart, equal triangle counts): 12 lofts of one family of corpus programs differ in both schedules, the same result on every run of each runtime -- the process's allocation history before the loft differs because 1.0.2 no longer registers the add-on; 3 others differ in one schedule only (2 pooled, 1 isolated), where 1.0.1 itself varies between its pooled and isolated runs",
+    "deterministic_shifts": "15 programs of the class that 1.0.1 reproduces exactly (its pooled run, its isolated run and its A/A all equal) come out shifted on this runtime, the same in both schedules: 14 within tol_equal_tris (12 of them the family above), one by 1.9e-6 d with equal triangle counts",
+    "beyond_tol_equal_tris": "13 programs, all off the changed routes: large bridge lofts of the corpus (tolerance class), of 20,000 to 400,000 triangles, positions up to 3.9e-5 d apart and triangle counts up to 192 apart in some pair of runs.  12 of them vary as much between two runs of ONE runtime (1.0.1 A/A, or pooled against isolated); one of them shifts by 1.9e-6 d between the runtimes only, equal triangle counts, area and volume within tol_equal -- the class's allocation-history dependence, as the other modules this runtime loads change that history",
+    "same_h_geo": 5947,
+    "changed": 0,
+    "rule": "outside the tolerance class (docs/spec.md 12.3) the same h_geo: 5,947 of 5,947 programs, 4,849 of them on the changed routes; changed = programs outside the class whose h_geo differs.  Inside the class the result depends on the process's allocation history: read against the variation of 1.0.1 itself (A/A, pooled against isolated), see on_changed_routes, deterministic_shifts and beyond_tol_equal_tris"
+   }
+  }
+ ],
  "result": {
-  "geofunc": "1.0.1",
-  "runtime_sha256": "3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9",
-  "runtime_files": 123,
+  "geofunc": "1.0.2",
+  "runtime_sha256": "1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7",
+  "runtime_files": 124,
   "registry_version": "1.0"
  }
 }

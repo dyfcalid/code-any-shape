@@ -15,8 +15,6 @@ Case fields (``case()``):
                   specification's tolerance class: tol_equal and the same triangle count) or none
   seed_key / seed the sample's seed key / literal seed (default: seed key = the case id)
   namespace       strict (default) or permissive
-  extra           the case runs a route that needs the optional curve add-on (geofunc-extra-objects); without it the
-                  runtime refuses with refuse:<word>(extra_objects) and the runner skips the case
   seq             cases of one seq run in that order in ONE worker process (the process-state tests)
 """
 from __future__ import annotations
@@ -87,10 +85,10 @@ CASES = []
 
 
 def case(cid, fam, words, text, exp=None, note="", *, since=None, change=None, tier="core", compare="h_geo",
-         seed_key=None, seed=None, namespace="strict", extra=False, seq=None):
+         seed_key=None, seed=None, namespace="strict", seq=None):
     CASES.append({"id": cid, "fam": fam, "words": list(words), "text": text, "exp": dict(exp or {}), "note": note,
                   "since": since, "change": change, "tier": tier, "compare": compare, "seed_key": seed_key,
-                  "seed": seed, "namespace": namespace, "extra": extra, "seq": seq})
+                  "seed": seed, "namespace": namespace, "seq": seq})
 
 
 
@@ -310,7 +308,8 @@ case("shape.lathe_curve_object", "shape", ["lathe", "bezier", "thicken"],
      P("bowl = gf.lathe(gf.bezier([(0, 0), (.3, 0), (.42, .12), (.5, .3)], handles='AVVAAAAA'))",
        "return gf.thicken(bowl, .02)"),
      dict(closed=True, comp=1, bbox_lo=[-.5, -.5, -.02], bbox_hi=[.5, .5, .3], bbox_tol=.03),
-     "a curve-object profile: revolved by the curve add-on's route", extra=True)
+     "a curve-object profile: revolved along a circle curve object (the add-on's route in 1.0.1; since 1.0.2 geofunc's "
+     "own code, written with reference to the add-on's source, NOTICE 2f: the same triangles)")
 case("shape.sweep_straight", "shape", ["sweep", "qbezier", "circle"],
      G("gf.sweep(gf.qbezier((0, 0, 0), (.5, 0, 0), (1, 0, 0), segments=4), gf.circle(.1, segments=16), caps=True)"),
      dict(vol=ngA(.1, 16), vol_rtol=1e-5, n_pos=80, closed=True, bbox=[0, -.1, -.1, 1, .1, .1], bbox_tol=2e-3,
@@ -333,7 +332,54 @@ case("shape.sweep_mc", "shape", ["sweep", "bezier"],
 case("shape.sweep_spiral_mc", "shape", ["sweep", "spiral", "bezier"],
      P("return gf.sweep(gf.spiral(.2, .05, 2), " + BEZ.format(r=".02", kw="") + ", caps=True)", head=CP),
      dict(closed=True, comp=1, vol=PI * .0004 * 2 * math.hypot(2 * PI * .2, .05), vol_rtol=.15),
-     "the curve add-on's spiral: r, dz per turn, turns", extra=True)
+     "the spiral curve object: r, dz per turn, turns (the add-on's in 1.0.1; since 1.0.2 geofunc's own code, written "
+     "with reference to the add-on's source, NOTICE 2f: the same triangles)")
+# gf.spiral's edges (spec 8.2): the direction, the truncation from 9 turns on, every clamp and the argument errors --
+# golden records of geofunc 1.0.1 with the curve add-on, which 1.0.2 (no add-on) reproduces
+SPI = "return gf.sweep(gf.spiral({a}), {p}, caps=True)"
+SPI_TRI = "gf.bezier([(.01, 0), (-.005, .0087), (-.005, -.0087)], handles='V', closed=True, resolution=1)"
+
+
+def spiral_case(cid, args, exp, note, prof=None, fam="shape"):
+    case(cid, fam, ["sweep", "spiral", "bezier"], P(SPI.format(a=args, p=prof or BEZ.format(r=".02", kw="")), head=CP),
+         exp, note)
+
+
+spiral_case("shape.spiral_cw", ".2, .05, 2, direction='CLOCKWISE'",
+            dict(closed=True, comp=1, differs="shape.sweep_spiral_mc"), "clockwise: the angle steps are negated")
+spiral_case("shape.spiral_turns9", ".2, .05, 9", dict(closed=True, comp=1),
+            "9 turns, 109 points: the spline keeps the first 1 + int(3 x 109 x 0.33) = 108")
+spiral_case("shape.spiral_turns12_cw", ".2, .05, 12, direction='CLOCKWISE'", dict(closed=True, comp=1),
+            "12 turns clockwise: the truncation and the direction together")
+spiral_case("shape.spiral_r100", "100, .05, 2", dict(closed=True, comp=1), "r at its upper bound, 100")
+spiral_case("shape.spiral_r_over", "150, .05, 2", dict(same="shape.spiral_r100"), "r above 100 is clamped to 100")
+spiral_case("shape.spiral_r_neg", "-.3, .05, 2", dict(comp=1), "r below 0 is clamped to 0: every point on the axis")
+spiral_case("shape.spiral_r_negzero", "-0.0, .05, 2", dict(same="shape.spiral_r_neg"), "r = -0.0: the mesh of r = 0")
+spiral_case("shape.spiral_dz_m10", ".2, -10, 2", dict(closed=True, comp=1), "dz at its lower bound, -10")
+spiral_case("shape.spiral_dz_under", ".2, -20, 2", dict(same="shape.spiral_dz_m10"), "dz below -10 is clamped to -10")
+spiral_case("shape.spiral_dz100", ".2, 100, 2", dict(closed=True, comp=1), "dz at its upper bound, 100")
+spiral_case("shape.spiral_dz_over", ".2, 150, 2", dict(same="shape.spiral_dz100"), "dz above 100 is clamped to 100")
+spiral_case("shape.spiral_turns1", ".2, .05, 1", dict(closed=True, comp=1), "one turn: the lower bound of turns")
+spiral_case("shape.spiral_turns_under", ".2, .05, -3", dict(same="shape.spiral_turns1"), "turns below 1 is clamped to 1")
+spiral_case("shape.spiral_turns1000", ".2, .05, 1000", dict(comp=1, n_tris=570242),
+            "1,000 turns, the upper bound: 11,881 of 12,001 points kept", prof=SPI_TRI)
+spiral_case("shape.spiral_turns_over", ".2, .05, 1001", dict(same="shape.spiral_turns1000"),
+            "turns above 1,000 is clamped to 1,000", prof=SPI_TRI)
+spiral_case("neg.spiral_direction", ".2, .05, 2, direction='clockwise'",
+            dict(ok=False, err="TypeError: Converting py args to operator properties: enum \"clockwise\" not found in "
+                               "('COUNTER_CLOCKWISE', 'CLOCKWISE')"),
+            "a direction other than 'COUNTER_CLOCKWISE' / 'CLOCKWISE' is a TypeError", fam="neg")
+spiral_case("neg.spiral_direction_type", ".2, .05, 2, direction=None",
+            dict(ok=False, err="TypeError: Converting py args to operator properties: expected a string enum, not NoneType"),
+            "a direction that is not a string is a TypeError", fam="neg")
+spiral_case("neg.spiral_turns_frac", ".2, .05, 2.5",
+            dict(ok=False, err="TypeError: Converting py args to operator properties: CURVE_OT_spirals.turns expected an "
+                               "int type, not float"),
+            "turns that is not a whole number is a TypeError", fam="neg")
+spiral_case("neg.spiral_turns_huge", ".2, .05, 3e9",
+            dict(ok=False, err="ValueError: Converting py args to operator properties: CURVE_OT_spirals.turns value not "
+                               "in 'int' range ((-0x7fffffff - 1), 0x7fffffff)"),
+            "turns outside the 32-bit integers is a ValueError", fam="neg")
 case("shape.thicken_sweep_replay", "shape", ["thicken", "sweep", "bezier"],
      P("return gf.thicken(gf.sweep(gf.bezier([(0, 0, 0), (0, 0, .5), (0, 0, 1)]), "
        + BEZ.format(r=".1", kw="") + "), .02)", head=CP),

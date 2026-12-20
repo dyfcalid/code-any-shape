@@ -27,7 +27,7 @@ Conventions: dimensions are positional, options are keywords and an option at it
 - `gf.bezier(points, *, handles='V', radius=None, closed=False, resolution=None, at=None, rotation=None, scale=None, offset=None)` -> Path: a Blender Bezier spline curve object through the points; handles: one code for all or one per handle side (V vector, A auto, L aligned, F free: positions interleaved); resolution default 24
 - `gf.qbezier(p0, p1, p2, *, segments=12)` -> Path: the quadratic Bezier path p0, p1, p2 sampled at `segments` + 1 points
 - `gf.helix(r, pitch, turns, *, r_end=None, lefthand=False, segments=32, at=(0, 0, 0), rotation=(0, 0, 0))` -> Path: the helix of radius r (to r_end), pitch per turn, `turns` turns, `segments` points per turn, first point (r, 0, 0), right-handed unless lefthand
-- `gf.spiral(r=0.5, dz=0.5, turns=5, *, direction='COUNTER_CLOCKWISE', at=(0, 0, 0), rotation=(0, 0, 0))` -> Path: the curve add-on's spiral curve object: radius r, rise dz per turn, `turns` turns (deprecated; new programs write gf.helix)
+- `gf.spiral(r=0.5, dz=0.5, turns=5, *, direction='COUNTER_CLOCKWISE', at=(0, 0, 0), rotation=(0, 0, 0))` -> Path: a spiral curve object, 12 points a turn: radius r, rise dz per turn, `turns` (whole) turns (deprecated; new programs write gf.helix)
 
 ## Profile to shape
 

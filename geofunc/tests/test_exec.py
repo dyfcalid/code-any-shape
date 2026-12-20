@@ -11,7 +11,6 @@ import warnings
 
 import geofunc
 import meshsig
-from geofunc import extra as X
 from geofunc import payload
 from geofunc.exec import sandbox as S
 from geofunc.exec.program import seed_for
@@ -19,6 +18,8 @@ from harness import TempDirCase, golden, programs, real_blender
 
 LANDLOCK = S.landlock_abi() > 0
 BOX = "def geometry():\n    return gf.box((1, .6, .4))\n"
+# the h_geo geofunc 1.0.1 built (with the curve add-on) for the thread of Stage1.test_the_curve_object_routes
+SPIRAL_THREAD_H_GEO = "c292fda59606bfc5a150"
 
 
 def cpus():
@@ -32,26 +33,6 @@ def digest(path):
     return meshsig.signature(path)["h_geo"]
 
 
-ADDON_PROGRAMS = ("lathe_bezier",)          # test programs whose route runs the curve add-on's operators
-
-
-def extra_dir():
-    """the curve add-on these tests run with: geofunc.extra.find() (the installed distribution or
-    $GEOFUNC_EXTRA_OBJECTS), else the sibling source tree next to this checkout, else None (the add-on routes are
-    then expected to refuse)"""
-    if os.environ.get("GEOFUNC_TEST_NO_EXTRA") == "1":         # test a geofunc-only installation as one
-        return None
-    try:
-        info = X.find()
-    except X.ExtraObjectsError:
-        info = None
-    if info:
-        return info["dir"]
-    here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    d = os.path.join(here, "geofunc-extra-objects", "src", "geofunc_extra_objects")
-    return d if os.path.isdir(os.path.join(d, X.ADDON)) else None
-
-
 class Golden(unittest.TestCase):
     """every test program, run twice through run_many"""
 
@@ -60,19 +41,17 @@ class Golden(unittest.TestCase):
         cls.blender = real_blender()
         cls.dir = tempfile.mkdtemp(prefix="geofunc_golden_")
         cls.programs = programs()
-        cls.extra = extra_dir()
         cls.runs = []
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             for k, strict in (("a", True), ("b", True), ("permissive", False)):
                 items = [{"id": name, "code": path} for name, path in cls.programs.items()]
                 cls.runs.append(geofunc.run_many(items, os.path.join(cls.dir, k), workers=min(8, cpus()),
-                                                 blender=cls.blender, timeout=300, sandbox=LANDLOCK, strict=strict,
-                                                 extra_objects=cls.extra or False))
+                                                 blender=cls.blender, timeout=300, sandbox=LANDLOCK, strict=strict))
         cls.sig = [{n: meshsig.signature(r["glb"]) for n, r in run.items() if r.get("ok")} for run in cls.runs]
 
     def expected_ok(self):
-        return [n for n in self.programs if self.extra or n not in ADDON_PROGRAMS]
+        return list(self.programs)
 
     @classmethod
     def tearDownClass(cls):
@@ -87,16 +66,12 @@ class Golden(unittest.TestCase):
             failed = {n: r.get("error") for n, r in run.items() if not r.get("ok")}
             self.assertEqual(sorted(failed), sorted(n for n in self.programs if n not in self.expected_ok()))
 
-    def test_without_the_add_on_its_routes_refuse(self):
-        """without geofunc-extra-objects the add-on route refuses, naming the distribution"""
-        if self.extra:
-            self.skipTest("the curve add-on is available here (the refusal is tested by Stage1)")
+    def test_the_curve_object_route_needs_no_add_on(self):
+        """gf.lathe of a curve object (the route of Blender's former curve add-on in 1.0.1) runs on geofunc alone"""
         for run in self.runs:
-            for name in ADDON_PROGRAMS:
-                rec = run[name]
-                self.assertFalse(rec["ok"])
-                self.assertRegex(rec.get("note") or "", r"^refuse:\w+\(extra_objects\)$")
-                self.assertIn("geofunc-extra-objects", rec["error"])
+            rec = run["lathe_bezier"]
+            self.assertTrue(rec["ok"], rec.get("error"))
+            self.assertNotIn("addon_calls", rec["gf_rt"])
 
     def test_golden_digests(self):
         """the triangles are those the reference executor built from the same programs (the reference runtime),
@@ -259,14 +234,12 @@ class Fresh(TempDirCase):
     def test_one_program_per_process(self):
         """per_worker=1: every program in a Blender of its own, the same triangles"""
         blender = real_blender()
-        extra = extra_dir()
-        names = ["bracket", "lathe_bezier", "random_boxes", "text"] if extra else ["bracket", "random_boxes", "text"]
+        names = ["bracket", "lathe_bezier", "random_boxes", "text"]
         progs = programs()
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             res = geofunc.run_many([{"id": n, "code": progs[n]} for n in names], self.tmp, workers=min(4, cpus()),
-                                   blender=blender, per_worker=1, timeout=300, sandbox=LANDLOCK,
-                                   extra_objects=extra or False)
+                                   blender=blender, per_worker=1, timeout=300, sandbox=LANDLOCK)
         want = golden()["programs"]
         self.assertEqual({n: digest(res[n]["glb"]) for n in names}, {n: want[n]["h_geo"] for n in names})
         with open(os.path.join(self.tmp, "status.jsonl")) as f:
@@ -286,7 +259,6 @@ class Stage1(TempDirCase):
         kw.setdefault("sandbox", LANDLOCK)
         kw.setdefault("timeout", 300)
         kw.setdefault("workers", 1)
-        kw.setdefault("extra_objects", False)
         out = kw.pop("out", os.path.join(self.tmp, "out"))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
@@ -326,9 +298,9 @@ class Stage1(TempDirCase):
         self.assertFalse(rec["ok"])
         self.assertIn("ModuleNotFoundError", rec["error"])
 
-    def test_the_curve_add_on(self):
-        """with geofunc-extra-objects the add-on routes run (the golden lathe of a Bezier curve); without it
-        they refuse, naming the distribution; nothing else needs it"""
+    def test_the_curve_object_routes(self):
+        """gf.spiral and gf.lathe of a curve object -- the routes of Blender's former curve add-on in 1.0.1 -- run
+        on geofunc alone, with the triangles 1.0.1 built with the add-on"""
         spiral = ("PROFILE = [(.005, -.003), (.005, 0), (.005, .003), (.003, .005), (0, .005), (-.003, .005),\n"
                   "           (-.005, .003), (-.005, 0), (-.005, -.003), (-.003, -.005), (0, -.005), (.003, -.005)]\n"
                   "def geometry():\n"
@@ -336,22 +308,21 @@ class Stage1(TempDirCase):
                   "        gf.bezier(PROFILE, handles='F', closed=True, resolution=8))\n")   # a thread: written for this test
         lathe = open(programs()["lathe_bezier"]).read()
         res = self.many([("spiral", spiral), ("lathe_bezier", lathe), ("box", open(programs()["box"]).read())],
-                        extra_objects=False, out=os.path.join(self.tmp, "without"))
-        self.assertTrue(res["box"]["ok"])
-        for k in ("spiral", "lathe_bezier"):
-            self.assertFalse(res[k]["ok"])
-            self.assertRegex(res[k].get("note") or "", r"^refuse:\w+\(extra_objects\)$")
-        for k in ("spiral", "lathe_bezier"):
-            self.assertIn("geofunc-extra-objects", res[k]["error"])
-        extra = extra_dir()
-        if extra is None:
-            self.skipTest("no geofunc-extra-objects here: the routes with it are not tested")
-        res = self.many([("box", open(programs()["box"]).read()), ("spiral", spiral), ("lathe_bezier", lathe)],
-                        extra_objects=extra, out=os.path.join(self.tmp, "with"))
+                        out=os.path.join(self.tmp, "curves"))
         self.assertTrue(all(r["ok"] for r in res.values()), {k: r.get("error") for k, r in res.items()})
         self.assertEqual(digest(res["lathe_bezier"]["glb"]), golden()["programs"]["lathe_bezier"]["h_geo"])
-        self.assertNotIn("addon_calls", res["box"]["gf_rt"])                    # registered on demand only
-        self.assertGreater(res["spiral"]["gf_rt"]["addon_calls"], 0)
+        self.assertEqual(digest(res["spiral"]["glb"]), SPIRAL_THREAD_H_GEO)
+        for r in res.values():
+            self.assertNotIn("addon_calls", r["gf_rt"])
+        bad = self.many([("t", spiral.replace("gf.spiral(.06, .015, 3)", "gf.spiral(.06, .015, 2.5)")),
+                         ("d", spiral.replace("gf.spiral(.06, .015, 3)", "gf.spiral(.06, .015, 3, direction='CW')"))],
+                        out=os.path.join(self.tmp, "bad"))
+        for k, want in (("t", "TypeError: Converting py args to operator properties: CURVE_OT_spirals.turns expected an "
+                              "int type, not float"),
+                        ("d", "TypeError: Converting py args to operator properties: enum \"CW\" not found in "
+                              "('COUNTER_CLOCKWISE', 'CLOCKWISE')")):
+            self.assertFalse(bad[k]["ok"])                                       # the errors 1.0.1's operator raised
+            self.assertIn(want, bad[k]["error"])
 
     def test_status_events_and_fields(self):
         """an edge op's event reaches gf_rt.events, classified in gf_deg; n_faces and export"""
@@ -451,7 +422,7 @@ class Stage1(TempDirCase):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             one = geofunc.run(boom, os.path.join(self.tmp, "x.glb"),
-                              seed=1, blender=self.blender, sandbox=LANDLOCK, extra_objects=False)
+                              seed=1, blender=self.blender, sandbox=LANDLOCK)
         self.assertIn("ValueError: boom", one["worker_log"])
 
 
@@ -467,7 +438,6 @@ class Stage1b(TempDirCase):
         kw.setdefault("sandbox", LANDLOCK)
         kw.setdefault("timeout", 300)
         kw.setdefault("workers", 1)
-        kw.setdefault("extra_objects", False)
         out = kw.pop("out", os.path.join(self.tmp, "out"))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
@@ -577,7 +547,7 @@ class Stage1b(TempDirCase):
             warnings.simplefilter("ignore", RuntimeWarning)
             res = geofunc.run_many([{"id": n, "code": progs[n]} for n in names], os.path.join(self.tmp, "iso"),
                                    workers=min(4, cpus()), blender=self.blender, timeout=300, sandbox=True,
-                                   extra_objects=False, isolate=True)
+                                   isolate=True)
         want = golden()["programs"]
         for n in names:
             with self.subTest(program=n):

@@ -124,7 +124,7 @@ class FlatFloors(unittest.TestCase):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             cls.res = geofunc.run_many(items, os.path.join(cls.dir, "out"), blender=cls.blender, sandbox=LANDLOCK,
-                                       timeout=300, workers=2, extra_objects=False)
+                                       timeout=300, workers=2)
 
     @classmethod
     def tearDownClass(cls):

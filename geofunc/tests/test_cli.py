@@ -36,17 +36,17 @@ class Cli(TempDirCase, FakeEnv):
         self.prog = os.path.join(self.tmp, "part_7.py")
         with open(self.prog, "w") as f:
             f.write("x = 1\n")
-        self.flags = ["--blender", self.bl, "--no-extra-objects"] + ([] if LANDLOCK else ["--no-sandbox"])
+        self.flags = ["--blender", self.bl] + ([] if LANDLOCK else ["--no-sandbox"])
         B._PROBES.clear()
 
     def test_version(self):
         rc, out, _ = call("version")
         self.assertEqual(rc, 0)
-        self.assertIn("geofunc 1.0.1", out)
+        self.assertIn("geofunc 1.0.2", out)
         self.assertIn(geofunc.runtime_sha256()[:16], out)
         rc, out, _ = call("version", "--json")
         rec = json.loads(out)
-        self.assertEqual((rc, rec["geofunc"], rec["language"], rec["profile"]), (0, "1.0.1", "gf4", "gf-1"))
+        self.assertEqual((rc, rec["geofunc"], rec["language"], rec["profile"]), (0, "1.0.2", "gf4", "gf-1"))
         self.assertEqual(rec["runtime_sha256"], geofunc.runtime_sha256())
         self.assertEqual(rec["fingerprint"], geofunc.fingerprint())
 
@@ -103,12 +103,29 @@ class Cli(TempDirCase, FakeEnv):
         self.assertEqual(rc, 1)
         self.assertIn("Traceback (most recent call last)", err)
 
+    def test_the_1_0_curve_add_on_options_are_ignored(self):
+        """geofunc 1.0.1's --extra-objects DIR / --no-extra-objects (the optional curve add-on) still parse, together
+        too, and change nothing: no option reaches the worker"""
+        env = os.path.join(self.tmp, "env.py")
+        with open(env, "w") as f:
+            f.write("# fake: env\n")
+        out = os.path.join(self.tmp, "o.glb")
+        for extra in (["--extra-objects", os.path.join(self.tmp, "nowhere")], ["--no-extra-objects"],
+                      ["--extra-objects", self.tmp, "--no-extra-objects"]):
+            with self.subTest(options=extra):
+                rc, text, err = call("run", env, "-o", out, "--json", *extra, *self.flags)
+                self.assertEqual(rc, 0, err)
+                self.assertNotIn("--extra-objects", json.loads(text)["argv"])
+        rc, text, err = call("doctor", "--blender", self.bl, "--extra-objects", self.tmp, "--no-run", "--json")
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn("extra_objects", json.loads(text))
+
     def test_python_dash_m(self):
         env = dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(geofunc.__file__))))
         p = subprocess.run([sys.executable, "-m", "geofunc", "version"], capture_output=True, text=True, env=env,
                            cwd=self.tmp)
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("geofunc 1.0.1", p.stdout)
+        self.assertIn("geofunc 1.0.2", p.stdout)
         p = subprocess.run(f"{sys.executable} -m geofunc words | head -3", shell=True, capture_output=True,
                            text=True, env=env, cwd=self.tmp)
         self.assertEqual(p.stderr, "")                                           # a closed pipe is no error
@@ -129,7 +146,10 @@ class Doctor(TempDirCase, FakeEnv):
         self.assertTrue(rep["payload"]["ok"])
         self.assertEqual(rep["payload"]["runtime_sha256"], geofunc.runtime_sha256())
         self.assertEqual(rep["fonts"]["faces"], 20)
-        self.assertIn("found", rep["extra_objects"])                             # optional: found or not, never a problem
+        self.assertNotIn("extra_objects", rep)                                   # no curve add-on since 1.0.2
+        rep2 = geofunc.doctor(blender=bl, run=False, extra_objects=os.path.join(self.tmp, "nowhere"))
+        self.assertTrue(rep2["ok"], rep2["problems"])                            # 1.0.1's argument: accepted, ignored
+        self.assertNotIn("extra_objects", rep2)
         self.assertEqual(rep["payload"]["changes_ok"], True)
         self.assertEqual(rep["sandbox"]["landlock_abi"], S.landlock_abi())
         self.assertEqual(rep["blender"]["version_line"], "Blender 5.0.1")

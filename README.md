@@ -36,6 +36,7 @@ shape, and the shape stays editable through its code: change a number and the sh
 
 ## News
 
+- **2026-12** · GeoFunc 1.0.2: one package, with no Blender curve add-on needed.
 - **2026-12** · Results on [Sand3D-Bench](https://github.com/Sandflow-ai/sandflow-evals) added ([Results](#results)):
   Code-Any-Shape still leads the open models in Rigid F1.
 - **2026-12** · [#3 Paper of the day](https://huggingface.co/papers/2612.11712) on Hugging Face Daily Papers.
@@ -158,8 +159,7 @@ from `gf` words; lengths are plain numbers and angles are radians. Every word is
 one canonical spelling, and execution in Blender is deterministic.
 
 The package lives in [`geofunc/`](geofunc), with the [language specification](geofunc/docs/spec.md) and the
-[word reference](geofunc/docs/api.md). To run programs without the model, `pip install geofunc geofunc-extra-objects`;
-the second package is the Blender curve add-on that `gf.spiral` and `gf.lathe` of a curve object use.
+[word reference](geofunc/docs/api.md). To run programs without the model, `pip install geofunc`.
 
 ## CAS-Bench
 
@@ -234,8 +234,7 @@ If you find Code-Any-Shape helpful, please give it a star ⭐
 
 ## License
 
-The code and the model weights are released under the [Apache 2.0 license](LICENSE), except
-[`geofunc-extra-objects/`](geofunc-extra-objects), Blender's former Extra Objects add-on, which is GPL-2.0-or-later
-(one file MIT). Third-party parts of GeoFunc keep their licenses ([geofunc/NOTICE](geofunc/NOTICE)), and so do the
-examples ([examples/README.md](examples/README.md)). Code-Any-Shape is fine-tuned from
+The code and the model weights are released under the [Apache 2.0 license](LICENSE). Third-party parts of GeoFunc
+keep their licenses ([geofunc/NOTICE](geofunc/NOTICE)), and so do the examples ([examples/README.md](examples/README.md)).
+Code-Any-Shape is fine-tuned from
 [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B), and its programs run in [Blender](https://www.blender.org/).

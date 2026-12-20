@@ -15,12 +15,9 @@
 #
 # The runtime of the MeshCoder-derived pf.shape helpers (geofunc_rt/mc.py)
 # replays these functions VERBATIM inside its bpy "islands", which is what makes
-# converted MeshCoder programs reproduce the released geometry exactly.  Six
+# converted MeshCoder programs reproduce the released geometry exactly.  Seven
 # edits, nothing else (diff against the pinned file to check):
-#   1. no module-level `addon_utils.enable("add_curve_extra_objects")`: geofunc_rt/mc.py
-#      registers the add-on (the optional distribution
-#      geofunc-extra-objects, GPL-2.0-or-later) before the first call of a function
-#      that runs its operators (mc.ADDON_FUNCS), not before every island;
+#   1. no module-level `addon_utils.enable("add_curve_extra_objects")`;
 #   2. no `import torch`: only get_faces() and the 'MATRIX' rotation branch use
 #      it, and neither is reachable from geofunc_rt/mc.py (they raise NameError if called);
 #   3. this header;
@@ -31,11 +28,15 @@
 #   6. every modifier made here is pinned to Blender 5.0.1's defaults right after it
 #      is made (`_pin`, geofunc_rt/modpin.py: registry MODIFIER_PINNED), before the function writes its own values:
 #      the same values a fresh modifier has, written explicitly; its import is relative,
-#      `from .modpin import pin as _pin` (geofunc_rt/modpin.py).
+#      `from .modpin import pin as _pin` (geofunc_rt/modpin.py);
+#   7. (geofunc 1.0.2) no add-on operator: create_spiral and bezier_rotation take their curve object from
+#      geofunc_rt/curve_objects.py (_own_spiral, _own_circle; geofunc's own module, Apache-2.0) instead of running
+#      the operators curve.spirals / curve.simple of Blender's former "Extra Objects" add-on, and create_spiral
+#      passes `closed` on; the module no longer imports addon_utils.  The other functions that run curve.simple are
+#      not reachable from the language and refuse (geofunc_rt/mc.py, CURVE_ADDON_FUNCS).
 # The runtime of geofunc's MeshCoder words is geofunc_rt/mc.py.
 # Runs under Blender's bundled Python only (bpy / bmesh / mathutils / numpy).
 import bpy
-import addon_utils
 import copy
 from math import radians, pi
 import mathutils
@@ -45,6 +46,7 @@ import math
 from mathutils import Vector, Quaternion
 import itertools
 from .modpin import pin as _pin                         # geofunc edit 6
+from .curve_objects import _own_spiral, _own_circle       # geofunc edit 7
 
 USE_MINIMUM_FACE=True
 AVERAGE_EDGE_LENGTH=None
@@ -1247,8 +1249,7 @@ def create_rectangle(name, profile_name=None, width=1.0, length=1.0, rotation_ra
 create a spiral curve
 """
 def create_spiral(name, profile_name=None,dif_z=0.5,radius=0.5,turns=5,closed=False, center="POINT",thickness=0, handle_type="AUTO",fill_caps="none",flip_normals=False, direction="COUNTER_CLOCKWISE", resolution=8 ,location=[0,0,0], rotation=[0,0,0,0]):
-    bpy.ops.curve.spirals(align='WORLD', location=(0, 0, 0), rotation=(0, 0, 0), spiral_type='ARCH', turns=turns, dif_z=dif_z, radius=radius, shape='3D', curve_type='BEZIER', use_cyclic_u=closed,edit_mode=False, spiral_direction=direction, handleType=handle_type,steps=12)
-    curve = bpy.context.object
+    curve = _own_spiral(radius, dif_z, turns, direction, handle_type, closed)  # geofunc edit 7
     curve.name = name
     curveData = curve.data
     curveData.resolution_u = resolution
@@ -1313,8 +1314,7 @@ Create a rotation object
 """
 def bezier_rotation(name,profile_name,location=[0,0,0], rotation=[0,0,0,0],thickness=0.,use_smooth=False,resolution=12):
     r=1
-    bpy.ops.curve.simple(align='WORLD', location=[0,0,0], rotation=[0,0,0], Simple_Type='Circle',shape='3D',Simple_sides=4,Simple_radius=r, outputType='BEZIER', use_cyclic_u=True,edit_mode=False)
-    curve = bpy.context.object
+    curve = _own_circle(r)                                                    # geofunc edit 7
     curve.name = name
     curveData = bpy.data.objects[name].data
     curveData.resolution_u = resolution

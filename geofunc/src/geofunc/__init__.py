@@ -13,8 +13,10 @@ external Blender 5.0.1 (``find_blender``), single-threaded, in a sandbox, on the
 this package carries, from a seed that belongs to the sample and after a reset of Blender's
 state (docs/execution.md says what a result depends on).  A program sees the language's names
 only (``strict=True``, the default); ``strict=False`` gives it the runtime's whole prelude, for
-evaluating model predictions.  Two routes (``gf.spiral``, ``gf.lathe`` of a curve object) need the
-optional distribution ``geofunc-extra-objects`` (``geofunc.extra``).
+evaluating model predictions.  Nothing else needs installing: since 1.0.2 the routes that used Blender's former
+"Extra Objects" curve add-on (``gf.spiral``, ``gf.lathe`` of a curve object) are geofunc's own code, written with
+reference to the add-on's source (NOTICE 2f).  ``geofunc.extra``, 1.0.1's locator of that add-on, is a deprecated
+shim, imported on first access.
 
 A run records ``geofunc.__version__``, ``geofunc.runtime_sha256()`` (the code Blender loads, its data files
 included) and ``geofunc.fingerprint()`` (this package's Python source).
@@ -28,13 +30,18 @@ import pathlib
 
 from . import payload
 from .exec.blender import BlenderNotFound, BlenderVersionError, find_blender
-from .extra import ExtraObjectsError
 from .exec.launcher import WorkerError, run, run_many
 from .exec.program import seed_for
 from .exec.sandbox import SandboxUnavailable
 from .payload import PayloadError, runtime_sha256
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
+
+
+class ExtraObjectsError(RuntimeError):
+    """geofunc 1.0.1: the optional curve add-on named or installed was not the verified one.  Kept so that code
+    written for 1.0.1 still imports; nothing raises it since 1.0.2, which needs no add-on."""
+
 
 LANGUAGE = "gf4"                                   # the spelling of the language a program is written in
 PROFILE = "gf-1"                                 # the table of operation versions the runtime executes
@@ -57,11 +64,21 @@ def words() -> list:
 
 
 def doctor(blender=None, run=True, extra_objects=None) -> dict:
-    """Check that programs can run here: the runtime payload, the fonts, the optional curve
-    add-on, the sandbox, the Blender binary and (``run=True``) one small program end to end.
-    ``report["ok"]``."""
+    """Check that programs can run here: the runtime payload, the fonts, the sandbox, the
+    Blender binary and (``run=True``) one small program end to end.  ``report["ok"]``.
+    ``extra_objects`` is accepted and ignored (geofunc 1.0.1: the optional curve add-on)."""
     from ._doctor import doctor as check
     return check(blender=blender, run=run, extra_objects=extra_objects)
+
+
+def __getattr__(name: str):
+    # PEP 562: geofunc 1.0.1's `import geofunc` imported ``geofunc.extra``; 1.0.2 imports the deprecated shim on the
+    # first access, so its DeprecationWarning comes only when it is used.  (importlib, not `from . import extra`:
+    # that statement asks hasattr() first, which would call this function again.)
+    if name == "extra":
+        import importlib
+        return importlib.import_module(__name__ + ".extra")
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def fingerprint() -> str:

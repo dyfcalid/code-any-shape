@@ -82,7 +82,7 @@ def payload_sources():
 
 class Versions(unittest.TestCase):
     def test_constants(self):
-        self.assertEqual(geofunc.__version__, "1.0.1")
+        self.assertEqual(geofunc.__version__, "1.0.2")
         self.assertEqual(geofunc.LANGUAGE, "gf4")
         self.assertEqual(geofunc.PROFILE, "gf-1")
         self.assertEqual(geofunc.REGISTRY_VERSION, "1.0")
@@ -112,7 +112,7 @@ class Payload(unittest.TestCase):
         man = payload.manifest()
         self.assertEqual(geofunc.runtime_sha256(), man["runtime_sha256"])
         self.assertEqual(payload.list_hash(payload.root(), man["runtime_files"]), man["runtime_sha256"])
-        self.assertEqual(payload.BASE_RUNTIME_SHA256, man["runtime_sha256"])
+        self.assertEqual(payload.changes()["result"]["runtime_sha256"], man["runtime_sha256"])
 
     def test_every_file_verifies(self):
         v = payload.verify()
@@ -139,15 +139,21 @@ class Payload(unittest.TestCase):
             self.assertFalse(hasattr(R, name), name)
 
     def test_the_change_log(self):
-        """CHANGES.json: one baseline -- this release and its runtime hash -- and no change since"""
+        """CHANGES.json: the baseline (1.0.1 and its runtime hash), then every change since -- each with the replay
+        showing that no word's geometry changed (docs/spec.md 13.1) -- and this release's runtime hash"""
         ch = payload.changes()
         self.assertEqual(ch["format"], "geofunc-runtime-changes-1")
         self.assertEqual((ch["base"]["version"], ch["base"]["runtime_sha256"]),
                          (payload.BASE_VERSION, payload.BASE_RUNTIME_SHA256))
-        self.assertEqual(ch["base"]["version"], geofunc.__version__)
+        self.assertEqual(ch["base"]["version"], "1.0.1")
         self.assertEqual(ch["result"]["runtime_sha256"], geofunc.runtime_sha256())
         self.assertEqual(ch["result"]["geofunc"], geofunc.__version__)
-        self.assertEqual(ch["changes"], [])
+        self.assertEqual([c["id"] for c in ch["changes"]], ["own-curve-objects"])
+        c = ch["changes"][0]
+        self.assertEqual(c["version"], "1.0.2")
+        self.assertEqual(c["geometry"], "unchanged")
+        self.assertEqual(c["replay"]["changed"], 0)
+        self.assertGreater(c["replay"]["programs"], 0)
 
     def test_a_changed_file_is_caught(self):
         import tempfile
@@ -204,7 +210,8 @@ class Payload(unittest.TestCase):
 
 
 class NoGpl(unittest.TestCase):
-    """the geofunc distribution carries no GPL file (the curve add-on is geofunc-extra-objects)"""
+    """the geofunc distribution carries no GPL file and does not run, import or register Blender's former curve
+    add-on"""
 
     def test_no_gpl_file(self):
         pkg = os.path.dirname(os.path.abspath(geofunc.__file__))
@@ -220,16 +227,43 @@ class NoGpl(unittest.TestCase):
         lic = json.load(open(os.path.join(payload.root(), "LICENSE_MANIFEST.json")))
         self.assertNotIn("GPL-2.0-or-later", lic["texts"])
         part = {p["part"]: p for p in lic["parts"]}
-        self.assertEqual(part["add_curve_extra_objects add-on"]["paths"], [])
+        self.assertNotIn("add_curve_extra_objects add-on", part)
         self.assertEqual(part["geofunc runtime"]["licence"], "Apache-2.0")
 
-    def test_the_runtime_registers_the_add_on_on_demand_only(self):
-        src = payload_sources()["geofunc_rt/mc.py"]
-        tree = ast.parse(src)
-        b = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "B")
-        self.assertNotIn("_ensure_addon()", ast.get_source_segment(src, b))    # not by every island
-        self.assertIn("ExtraObjectsMissing", src)
-        self.assertIn("geofunc-extra-objects", src)
+    def test_the_runtime_runs_no_add_on_operator(self):
+        """the two routes of the language that ran the add-on draw their curve objects themselves; the other
+        bpy_lib functions that call it refuse; nothing imports or registers the add-on"""
+        src = payload_sources()
+        lib = src["geofunc_rt/mc_bpylib.py"]
+        tree = ast.parse(lib)
+        fns = {n.name: ast.get_source_segment(lib, n) for n in tree.body if isinstance(n, ast.FunctionDef)}
+        for name in ("create_spiral", "bezier_rotation"):
+            self.assertNotIn("bpy.ops.curve", fns[name])
+        self.assertIn("_own_spiral(", fns["create_spiral"])
+        self.assertIn("_own_circle(", fns["bezier_rotation"])
+        self.assertNotRegex(lib, r"(?m)^import addon_utils")
+        mc = src["geofunc_rt/mc.py"]
+        self.assertIn("CURVE_ADDON_FUNCS", mc)
+        self.assertNotIn("create_spiral", mc[mc.index("CURVE_ADDON_FUNCS"):mc.index(")", mc.index("CURVE_ADDON_FUNCS"))])
+        self.assertNotIn(".register()", mc)
+        for rel, text in src.items():
+            self.assertNotIn("import add_curve_extra_objects", text, rel)
+        # the curve objects are geofunc's own module (Apache-2.0), not part of the MIT-licensed MeshCoder file
+        own = src["geofunc_rt/curve_objects.py"]
+        self.assertTrue(own.startswith("# SPDX-License-Identifier: Apache-2.0\n"))
+        self.assertIn("from .curve_objects import _own_spiral, _own_circle", lib)
+        defs = {n.name for n in ast.parse(own).body if isinstance(n, ast.FunctionDef)}
+        self.assertTrue({"_f32", "_own_curve_object", "_own_spiral", "_own_circle", "_spiral_args"} <= defs, defs)
+        self.assertFalse({n.name for n in tree.body if isinstance(n, ast.FunctionDef)} & defs)
+        self.assertNotIn("bpy.ops", own)
+        self.assertIn("geofunc_rt/curve_objects.py", payload.manifest()["runtime_files"])
+        lic = json.load(open(os.path.join(payload.root(), "LICENSE_MANIFEST.json")))
+        part = {p["part"]: p for p in lic["parts"]}
+        self.assertEqual(part["Extra Objects curve behaviour"]["paths"], ["geofunc_rt/curve_objects.py"])
+        self.assertTrue(part["Extra Objects curve behaviour"]["licence"].startswith("Apache-2.0"))
+        head = [ln for ln in lib.splitlines() if ln.startswith("#")]
+        self.assertEqual("\n".join(head[:len(part["MeshCoder bpy_lib"]["header"].splitlines())]),
+                         part["MeshCoder bpy_lib"]["header"])                  # the licence record = the file's header
 
 
 class StaticRuntime(unittest.TestCase):
@@ -347,6 +381,67 @@ class StaticRuntime(unittest.TestCase):
                     continue
                 window = text[m.end():m.end() + 400]
                 self.assertRegex(window, r"pin\(", f"{rel}: {m.group(0)}")
+
+
+class Compat10(unittest.TestCase):
+    """what code written for geofunc 1.0.1 imports keeps importing: ExtraObjectsError, the deprecated geofunc.extra"""
+
+    def test_extra_objects_error(self):
+        self.assertIn("ExtraObjectsError", geofunc.__all__)
+        self.assertTrue(issubclass(geofunc.ExtraObjectsError, RuntimeError))
+
+    def test_the_geofunc_extra_shim(self):
+        import importlib
+        import warnings
+        sys.modules.pop("geofunc.extra", None)
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            X = importlib.import_module("geofunc.extra")
+        self.assertTrue(any(issubclass(x.category, DeprecationWarning) for x in w), [str(x.message) for x in w])
+        self.assertIs(X.ExtraObjectsError, geofunc.ExtraObjectsError)
+        for name in ("ENV_VAR", "DIST", "MODULE", "ADDON", "ADDON_TREE_SHA256", "ADDON_FILES", "LICENCE",
+                     "tree_sha256", "find", "report"):
+            self.assertTrue(hasattr(X, name), name)
+        self.assertEqual((X.DIST, X.ADDON, X.ADDON_FILES), ("geofunc-extra-objects", "add_curve_extra_objects", 11))
+        old = os.environ.get(X.ENV_VAR)
+        os.environ[X.ENV_VAR] = os.path.join(os.sep, "nonexistent")              # 1.0.1: an error; now ignored
+        try:
+            for arg in (None, False, os.path.join(os.sep, "nonexistent")):
+                self.assertIsNone(X.find(arg))
+                rep = X.report(arg)
+                self.assertEqual((rep["found"], rep["ok"], rep["used"]), (False, False, False))
+        finally:
+            if old is None:
+                os.environ.pop(X.ENV_VAR, None)
+            else:
+                os.environ[X.ENV_VAR] = old
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:                                  # the 1.0.1 tree-hash rule
+            with open(os.path.join(d, "a.py"), "wb") as f:
+                f.write(b"x = 1\n")
+            import hashlib
+            want = hashlib.sha256(b"a.py\0" + hashlib.sha256(b"x = 1\n").hexdigest().encode() + b"\n").hexdigest()
+            self.assertEqual(X.tree_sha256(d), {"sha256": want, "files": 1})
+
+    def test_the_shim_as_an_attribute(self):
+        """a fresh interpreter: ``import geofunc`` alone makes ``geofunc.extra`` usable, as 1.0.1 did, and warns only
+        when the shim is first used (other tests here import the shim first)"""
+        code = ("import sys, warnings\n"
+                "warnings.simplefilter('error')\n"
+                "import geofunc\n"
+                "assert 'geofunc.extra' not in sys.modules\n"
+                "warnings.simplefilter('always')\n"
+                "with warnings.catch_warnings(record=True) as w:\n"
+                "    warnings.simplefilter('always')\n"
+                "    assert geofunc.extra.find() is None\n"
+                "    assert geofunc.extra.report()['used'] is False\n"
+                "assert [x.category for x in w] == [DeprecationWarning], [str(x.message) for x in w]\n"
+                "from geofunc import extra\n"
+                "assert extra is geofunc.extra is sys.modules['geofunc.extra']\n"
+                "assert not hasattr(geofunc, 'no_such_name')\n")
+        env = dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(geofunc.__file__))))
+        p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=os.sep)
+        self.assertEqual(p.returncode, 0, p.stderr)
 
 
 class Fingerprint(unittest.TestCase):

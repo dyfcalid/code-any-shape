@@ -12,7 +12,7 @@ from .metrics import chamfer_stats, voxel_iou
 from .model import DEFAULT_MODEL, SYSTEM_PROMPT, USER_PROMPT, CodeAnyShape, Generation, load_image
 from .render import render_mesh
 
-__version__ = "1.0.0"
+__version__ = "1.0.2"
 
 __all__ = ["CodeAnyShape", "Generation", "load_image", "prepare_image", "render_mesh", "extract_code", "run_program",
            "run_programs", "chamfer_stats", "voxel_iou", "DEFAULT_MODEL", "SYSTEM_PROMPT", "USER_PROMPT"]

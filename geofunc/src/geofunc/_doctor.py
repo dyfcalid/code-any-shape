@@ -3,8 +3,7 @@
 
 Checks, in order: the package and its Python; the runtime payload (every file against its own
 manifest, both hashes, CHANGES.json: the base it began as and its changes); the font store of
-``gf.text``; the optional curve add-on (geofunc-extra-objects: found? verified?); the sandbox (the
-kernel's Landlock ABI, the seccomp filter, a self-test of every layer); the Blender binary (found where, which version, what its
+``gf.text``; the sandbox (the kernel's Landlock ABI, the seccomp filter, a self-test of every layer); the Blender binary (found where, which version, what its
 bundled Python holds); and, unless told not to, one small program run end to end.  ``problems``
 are what stops programs from running; ``warnings`` are what a user should know.
 
@@ -20,7 +19,6 @@ import tempfile
 import time
 import warnings as _warnings
 
-from . import extra as _extra
 from . import payload
 from .exec import blender as _blender
 from .exec import sandbox as _sandbox
@@ -29,6 +27,7 @@ SMOKE = "def geometry():\n    return gf.cut(gf.box((1, .6, .4)), [gf.cylinder(.1
 
 
 def doctor(blender=None, run=True, extra_objects=None) -> dict:
+    """The report (module doc).  ``extra_objects`` is accepted and ignored (geofunc 1.0.1: the optional curve add-on)."""
     from . import LANGUAGE, PROFILE, REGISTRY_VERSION, __version__, fingerprint
     problems, warns = [], []
     rep = {"geofunc": {"version": __version__, "language": LANGUAGE, "profile": PROFILE,
@@ -59,13 +58,6 @@ def doctor(blender=None, run=True, extra_objects=None) -> dict:
         rep["fonts"] = {k: f[k] for k in ("store", "present", "faces", "files", "bad")}
         if not f["present"] or f["bad"]:
             problems.append(f"font store: {'missing' if not f['present'] else 'bad files ' + str(f['bad'][:3])}")
-        ex = _extra.report(extra_objects)
-        rep["extra_objects"] = ex
-        if ex.get("error"):
-            problems.append(ex["error"])
-        elif not ex.get("found"):
-            warns.append(f"the optional curve add-on ({_extra.DIST}, GPL-2.0-or-later) is not installed: "
-                         "gf.spiral and gf.lathe(<curve object>) refuse without it; every other program runs")
 
     # ---- the sandbox
     abi = _sandbox.landlock_abi()
@@ -129,7 +121,7 @@ def doctor(blender=None, run=True, extra_objects=None) -> dict:
             with _warnings.catch_warnings():
                 _warnings.simplefilter("ignore", RuntimeWarning)
                 st = _run(SMOKE, os.path.join(d, "smoke.glb"), seed=0, blender=exe, timeout=300,
-                          sandbox=smoke["sandbox"], extra_objects=extra_objects)
+                          sandbox=smoke["sandbox"])
             smoke.update(ok=bool(st.get("ok")), n_verts=st.get("n_verts"), dt=st.get("dt"),
                          error=st.get("error"), threads=st.get("threads"), gf_profile=st.get("gf_profile"),
                          gf_seccomp=st.get("gf_seccomp"))
@@ -169,18 +161,9 @@ def render(rep) -> str:
               f"  runtime tag      {v.get('tag')}",
               f"  changes          {v.get('changes')} since {v.get('base')} (CHANGES.json"
               + (", consistent)" if v.get("changes_ok") else ": DOES NOT AGREE)")]
-        f, a = rep.get("fonts") or {}, rep.get("extra_objects") or {}
+        f = rep.get("fonts") or {}
         L.append(f"fonts              {f.get('faces')} faces, {f.get('files')} files"
                  + (", every face file matches its sha1" if f.get("present") and not f.get("bad") else " -- PROBLEM"))
-        if a.get("found") and a.get("ok"):
-            L.append(f"curve add-on       {a.get('distribution')} {a.get('version') or ''} at {a.get('dir')} "
-                     f"({a.get('source')}; {a.get('files')} files, verified; {a.get('licence')}, a separate "
-                     "distribution)")
-        elif a.get("found"):
-            L.append(f"curve add-on       NOT USABLE: {a.get('error')}")
-        else:
-            L.append(f"curve add-on       not installed ({a.get('distribution')}, optional: gf.spiral and "
-                     "gf.lathe(<curve object>) refuse without it)")
     sb = rep["sandbox"]
     sc = sb.get("seccomp") or {}
     L.append(f"sandbox            Landlock ABI {sb['landlock_abi']}"

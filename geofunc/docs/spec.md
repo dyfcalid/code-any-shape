@@ -1,8 +1,9 @@
 # GeoFunc Language Specification
 
 **GeoFunc 1.0** -- spelling `gf4`, profile `gf-1`, vocabulary registry `1.0`. This edition describes the semantics
-of the reference runtime carried by geofunc **1.0.1**. A change a program can observe comes with a new version of
-geofunc and is listed in its change log. The licence of this document and of geofunc's own code is Apache-2.0.
+of the reference runtime carried by geofunc **1.0.1**; geofunc 1.0.2 carries another runtime of the same edition
+(13.2). A change a program can observe comes with a new version of geofunc and is listed in its change log. The
+licence of this document and of geofunc's own code is Apache-2.0.
 
 The tables of Appendix A and the values this document quotes from the runtime -- signatures, defaults, registry and
 runtime constants -- are those of the registry and the runtime of geofunc 1.0.1. `docs/api.md` is the prompt-sized
@@ -218,11 +219,10 @@ blender -b --factory-startup -t 1 --python <runner> -- <arguments>
   started with any other thread count MUST NOT run programs. The OpenMP, OpenBLAS and MKL thread pools are set to 1.
 * The environment is cleared except `HOME` (an empty directory), `PATH=/usr/bin:/bin`, `TMPDIR`, the thread
   variables and `USER`, which MUST be set (Blender reads it at start-up; its absence was measured to move a vertex).
-* The import path holds Blender's own entries, the runtime's files and -- when installed -- the optional curve
-  add-on (8.2 `spiral`, 8.3 `lathe` of a curve object). Beyond those the runtime imports only the standard library,
-  Blender's `bpy`, `bmesh`, `mathutils`, its bundled NumPy and its glTF exporter. The reference runtime's own
-  modules are one package, `geofunc_rt`: a program does not import it (3.1); one that does meets the runtime under
-  that name.
+* The import path holds Blender's own entries and the runtime's files. Beyond those the runtime imports only the
+  standard library, Blender's `bpy`, `bmesh`, `mathutils`, its bundled NumPy and its glTF exporter. The reference
+  runtime's own modules are one package, `geofunc_rt`: a program does not import it (3.1); one that does meets the
+  runtime under that name.
 
 A worker process MAY run many programs in turn (*pooled*); every program then starts from the state of 4.2. A
 runtime MAY run each program in a process of its own (*isolated*); the reference runtime offers both
@@ -310,7 +310,7 @@ Every program produces exactly one status record (a JSON object):
 | `gf_profile` | the program ran | the profile: `gf-1` |
 | `gf_namespace` | the program ran | `strict` or `permissive` |
 | `gf_seccomp` | the program ran | the system-call filter in force (4.7) |
-| `gf_rt` | the program ran | runtime statistics: `ops` (the operations run, as `word@version[route]` -> count), `events` (`<word>:<kind>` -> count), `events_dropped` (events past the first 500 kept), `edge_program` (section 9.1), `addon_calls` |
+| `gf_rt` | the program ran | runtime statistics: `ops` (the operations run, as `word@version[route]` -> count), `events` (`<word>:<kind>` -> count), `events_dropped` (events past the first 500 kept), `edge_program` (section 9.1) |
 | `gf_deg` | the program ran | the events counted by class (Appendix A.7) |
 | `seed_literal` | the program ran | the seed of the seed line |
 | `error` | not ok | the failure (below) |
@@ -704,11 +704,31 @@ Height `pitch x turns`, Reverse = not `lefthand` (counter-clockwise seen from +Z
 placed by 7.2. It has `max(1, int(float32(segments) x float32(turns))) + 1` points, evenly spaced in angle, radius
 and height, the first at `(r, 0, 0)`.
 
-**`gf.spiral(r=0.5, dz=0.5, turns=5, *, direction='COUNTER_CLOCKWISE', at=(0, 0, 0), rotation=(0, 0, 0))`** -- the
-spiral curve object of Blender's former "Extra Objects" add-on (`curve.spirals` with 12 steps per turn, auto
-handles): radius `r`, rise `dz` per turn, `turns` turns. A deprecated word: new programs write `gf.helix` (the two are
-not the same curve). The route needs the optional add-on; without it the call is refused
-(`refuse:spiral(extra_objects)`).
+**`gf.spiral(r=0.5, dz=0.5, turns=5, *, direction='COUNTER_CLOCKWISE', at=(0, 0, 0), rotation=(0, 0, 0))`** -- a
+Bezier spline curve object through the points of a constant-radius spiral about local Z, 12 points a turn: radius
+`r`, rise `dz` per turn, `turns` turns. It is the curve Blender's former "Extra Objects" add-on drew (`curve.spirals`,
+archimedean, Bezier output), which geofunc 1.0.1 ran and which geofunc makes itself since 1.0.2, bit for bit
+(geofunc's own code, written with reference to the add-on's source; NOTICE 2f). A deprecated word: new programs
+write `gf.helix` (the two are not the same curve).
+
+`turns`, `dz` and `r` are first converted with Python's `float()`, in that order (a numeric string is accepted;
+another value raises `float()`'s `TypeError` or `ValueError`, before `direction` is examined), and a whole `turns` is
+passed on as an int (an infinite one raises `int()`'s `OverflowError`, NaN its `ValueError`). The arguments are then
+read as that operator's properties, in this order:
+
+* `direction` is `'COUNTER_CLOCKWISE'` or `'CLOCKWISE'`, read up to its first NUL character; any other string, or a
+  value that is not a string, is a `TypeError`;
+* `turns` is a whole number -- a fraction is a `TypeError`, a value outside the 32-bit integers a `ValueError` --
+  clamped to [1, 1000];
+* `r` is clamped to [0, 100] and `dz` to [-10, 100], each then rounded to float32.
+
+In double precision, with n = 12 `turns`: `max_phi = pi x (360 turns) / 180`, `step_phi = max_phi / n` and
+`step_z = dz x turns / (n - 1)`, `step_phi` and `max_phi` negated for `'CLOCKWISE'`. The first point is `(r, 0, 0)`.
+Then, from `phi = z = 0`, while `|phi| <= |max_phi|`: `phi += step_phi`, `z += step_z`, and the next point is
+`(r cos phi, r sin phi, z)`. The angle accumulates, so the k points are 12 `turns` + 1 or 12 `turns` + 2, as its
+rounding falls. The spline keeps the first `1 + int(3 k x 0.33)` of them: all of them up to k = 100 (8 turns), one or
+more fewer from 9 turns on. Every handle is AUTO; the spline is not cyclic, with endpoint u and order 4; the curve is
+3-D, filled FULL, with a resolution of 8.
 
 ### 8.3 Profile to shape
 
@@ -737,7 +757,11 @@ x, y, z -> Y, Z, X and Z, X, Y), then placed. The profile is
 
 * a list of `(r, z)` points: the closed meridian polygon (r: distance from the axis, z: height);
 * a list of profile pieces (lines, arcs) in the (r, z) plane: `radius=` is then required;
-* a curve object (`gf.bezier`): revolved by the curve add-on's route (a sheet; needs the optional add-on).
+* a curve object (`gf.bezier`): revolved along a unit circle curve object of four Bezier quarters, the route
+  MeshCoder's `bezier_rotation` (a sheet). The circle is the one Blender's former "Extra Objects" add-on drew
+  (`curve.simple`, four sides), made since geofunc 1.0.2 by geofunc's own code, written with reference to the
+  add-on's source (NOTICE 2f): the points `(cos qj, sin qj, 0)`, `q = pi / 2`, j = 0 .. 3, with free handles on
+  their tangents at `4/3 tan(q / 4)` from each point, cyclic.
 
 The angle is converted to degrees, `deg` (snapped to 9 decimals when within 1e-09 degrees of
 that). A **full turn** -- `|deg|` within 1e-6 of 360, about 1.7e-8 rad -- sweeps the meridian along a circle of
@@ -1250,7 +1274,7 @@ A program with a `gf.loft` on the bridge construction (neither `ruled` nor `smoo
 more sections (or sections given by a comprehension) is in the **tolerance class**: Blender 5.0.1's ring
 subdivision between bridged loops visits the pairs of neighbouring loops in an order set by memory addresses, so the
 float32 rounding of the shared rings follows the process's allocation history -- earlier programs, the start-up, the
-batch's shape -- and a fresh process is not a fix. Its results are reproducible within `tol_equal_tris` only.
+batch's shape -- and a fresh process is not a fix. Its results are reproducible only approximately (below).
 
 This document names two tolerance relations between results A and B. Positions are the float64 values of the
 float32 world positions with -0.0 read as 0.0; `d` is the diagonal of the joint bounding box of A and B (1 when it is
@@ -1264,16 +1288,21 @@ float32 world positions with -0.0 read as 0.0; `d` is the diagonal of the joint 
 >
 > **tol_equal_tris(A, B)**: tol_equal(A, B), and A and B have the same number of triangles.
 
-Every variant measured for programs of this class has the same triangle count and lies within `tol_equal_tris` of
-every other; with exactly two sections the pair order is not address-dependent and the class does not apply. A
-runtime MUST reproduce a tolerance-class program within `tol_equal_tris`; it MAY reproduce it bit for bit.
+Most variants measured for a program of this class have the same triangle count and lie within `tol_equal_tris` of
+each other, in pooled and in isolated workers (each program in a process of its own). Some large lofts vary further:
+in the replay of geofunc 1.0.2's change log (1,398 programs of the class), two runs of the reference runtime, each
+program in a process of its own, placed the vertices of one program 6e-6 `d` apart, and the variants of 13 programs
+of 20,000 to 400,000 triangles differ by up to 4e-5 `d` and by up to 192 triangles. With exactly two sections the pair
+order is not address-dependent and the class does not apply. A runtime MUST reproduce the tolerance-class cases of
+the conformance suite within `tol_equal_tris` (14.2) and SHOULD reproduce every other program of the class within it;
+it MAY reproduce a program bit for bit.
 
 *Note:* tools that decide whether two *different texts* build the same geometry (a rewrite of a program, the
 translation of a program into GeoFunc) use `tol_equal`, the same thresholds without the count clause: two texts that
 build the same surface on different float32 routes can triangulate it with one triangle more or less where a face
 splits differently, every position in place -- for example 9,998 against 9,999 triangles at a position deviation of
-7e-9 `d`. Text equivalence is decided by `tol_equal`; the reproduction of one text by a runtime by `tol_equal_tris`
-(tolerance class) or `h_geo` (12.2).
+7e-9 `d`. Text equivalence is decided by `tol_equal`; the reproduction of one text by a runtime by `h_geo` (12.2) or,
+in the tolerance class, within the class's variation (above; `tol_equal_tris` for the conformance suite's cases).
 
 ### 12.4 Programs
 
@@ -1282,11 +1311,12 @@ the environment, files, or state left by another program.
 
 ### 12.5 Equivalent texts
 
-Two conforming programs that differ only by the rewrites below MUST give the same result on a conforming runtime
-(12.2: the same `h_geo`; in the tolerance class: `tol_equal_tris`). Each rewrite rests on the requirement the table
-names, within that requirement's conditions, so a tool may make it without executing the program. The conformance suite tests each
-with the cases the table names (family `eq`: pairs of programs that must give the same triangles, and a probe of the
-arithmetic identities); its informative cases record the reference runtime where 5, 7.1 and 7.2 leave a rewrite out.
+Two conforming programs that differ only by the rewrites below MUST give the same result on a conforming runtime (12.2:
+the same `h_geo`; in the tolerance class: within the class's variation, 12.3; `tol_equal_tris` for the conformance
+suite's cases). Each rewrite rests on the requirement the table names, within that requirement's conditions, so a tool
+may make it without executing the program. The conformance suite tests each with the cases the table names (family `eq`:
+pairs of programs that must give the same triangles, and a probe of the arithmetic identities); its informative cases
+record the reference runtime where 5, 7.1 and 7.2 leave a rewrite out.
 
 | rewrite | example | rests on | cases |
 |---|---|---|---|
@@ -1346,28 +1376,38 @@ The values of this edition:
 | spelling | `gf4` |
 | registry | `1.0` |
 | profile | `gf-1` |
-| runtime | `geofunc.runtime_sha256()` of geofunc 1.0.1 |
-| package | `geofunc 1.0.1` |
+| runtime | the reference runtime (13.2): `geofunc.runtime_sha256()` of geofunc 1.0.1, `3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9`; geofunc 1.0.2's runtime, `1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7`, keeps the profile (13.2) |
+| package | `geofunc 1.0.1` (the reference runtime's); `geofunc 1.0.2` |
 
 Operation versions profile `gf-1` names: `fillet` v1, `bevel` v0, `chamfer` v1, `gn` gen-deep, `sweep` v1, `solid` v1, `loft` v1, `shell` v2, `hole` v2, `lathe` v1; every other word runs `v0` when it has that version, else its first version.
 
 A word's *operation version* (`v0`, `v1`, `v2`) is chosen by the profile, never by the text. Profile names are
 permanent: a release that changes how any word builds its geometry gets a new profile name and a new minor version of
 the specification; a release that changes the runtime's code but no word's geometry keeps the profile and records,
-with its runtime hash, a replay showing that every program of a reference set gives the same `h_geo` (tolerance class:
-`tol_equal_tris`) as before.
+with its runtime hash, a replay showing that every program of a reference set outside the tolerance class gives the
+same `h_geo` as before, and that the programs of the class stay within the variation the previous runtime shows
+between its own runs (12.3).
 
 ### 13.2 The reference runtime
 
-The reference runtime of this edition is the runtime payload of geofunc 1.0.1 (`geofunc.runtime_sha256()`). Its
-`_runtime/CHANGES.json` records the payload's baseline -- version 1.0.1 and that runtime hash --, and `geofunc doctor`
-checks the payload against it.
+The reference runtime of this edition is the runtime payload of geofunc 1.0.1 (`geofunc.runtime_sha256()` =
+`3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9`); the golden file of the conformance suite (14.2)
+holds its results. A later payload's `_runtime/CHANGES.json` records that baseline -- version 1.0.1 and its runtime hash
+-- and every change since, each with the replay 13.1 asks for, and `geofunc doctor` checks the payload against it.
+geofunc 1.0.2's runtime (`1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7`) changes the runtime's code
+and no word's geometry: the curve objects of `gf.spiral` and of `gf.lathe` of a curve object are made by geofunc's own
+code (written with reference to the add-on's source; NOTICE 2f) instead of Blender's former "Extra Objects" add-on (8.2,
+8.3). Its replay (change `own-curve-objects`, 7,345 programs, run on a pre-release build that differs from this runtime
+only in comments and docstrings; CHANGES.json) gives the reference runtime's `h_geo` on every program of the set outside
+the tolerance class (5,947). Inside it the results stay within the class's measured variation (12.3), and 15 programs
+that the reference runtime reproduces exactly are shifted on 1.0.2 -- 14 within `tol_equal_tris`, one by 1.9e-6 `d`
+(CHANGES.json). The runtime conforms at R1 against the reference runtime's golden file.
 
 ### 13.3 Compatibility
 
-Under the profile `gf-1`, every conforming program gives the same `h_geo` (tolerance class: `tol_equal_tris`) on every
-later runtime that keeps the profile (13.1). A change a program can observe comes with a new version of geofunc and is
-listed in its change log.
+Under the profile `gf-1`, every conforming program outside the tolerance class gives the same `h_geo` on every later
+runtime that keeps the profile (13.1); a program of the class gives a result within the class's variation (12.3). A
+change a program can observe comes with a new version of geofunc and is listed in its change log.
 
 ## 14. Conformance
 
@@ -1407,7 +1447,8 @@ From the strictest; each level implies the next.
 | `tol_equal_tris` | 12.3 | the reproduction of a tolerance-class program (12.3) and its golden check |
 | `tol_equal` | 12.3: `tol_equal_tris` without the count clause | whether two different texts build the same geometry (12.3, note) |
 
-A runtime conforms by `order_only` outside the tolerance class and by `tol_equal_tris` inside it. `tol_equal`, and
+A runtime conforms by `order_only` outside the tolerance class and by `tol_equal_tris` on the tolerance-class cases
+of the conformance suite (12.3). `tol_equal`, and
 any looser relation a tool may use (a surface-distance or Chamfer bound), is a relation between program texts, never a
 conformance level of a runtime.
 

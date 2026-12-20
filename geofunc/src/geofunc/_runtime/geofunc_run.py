@@ -3,9 +3,9 @@ the reference runtime, the package's own source _runtime/CHANGES.json
 lists every change since that package).
 
     blender -b --factory-startup -t 1 --python <pkg>/geofunc_run.py -- run <program.py> <out.glb>
-            [--namespace strict|permissive] [--extra-objects DIR] [--mode exec|audit]
+            [--namespace strict|permissive] [--mode exec|audit]
     blender -b --factory-startup -t 1 --python <pkg>/geofunc_run.py -- --list work.json --status status.jsonl [...]
-            [--namespace strict|permissive] [--extra-objects DIR] [--mode exec|audit]
+            [--namespace strict|permissive] [--mode exec|audit]
 
 `run`: one program file (the gf text, then a trailing `# geofunc-seed: <int>` line = the literal seed, seed_for(<the
 sample's key>)) -> one GLB; the status line goes to stdout.  The second form is the worker protocol of geofunc's
@@ -18,6 +18,9 @@ fixed (gf-1).
 --namespace: strict (the default) = a program's globals hold the language's names only (registry
 PROGRAM_NAMES: gf math np random itertools mathutils Vector Matrix Euler bmesh); permissive = every name the runtime's
 prelude binds besides (bpy, numpy, procfunc, functools ...: the evaluation of model predictions).
+
+--extra-objects DIR (geofunc 1.0.1: the directory of the optional curve add-on) is accepted and ignored: since 1.0.2
+no route uses the add-on.
 
 A program file must carry its `# geofunc-seed: <int>` line; a file without one is refused (status error
 `GeofuncSeedMissing`), never run with a default seed.  `run` exits 0 only when the status says ok and the GLB was
@@ -50,10 +53,6 @@ NAMESPACE_DEFAULT = "strict"
 # audit after the export, tools/exec_worker.py AuditExt); every other mode of the worker stays refused
 MODES = ("exec", "audit")
 MODE_DEFAULT = "exec"
-# Blender's former "Extra Objects" curve add-on is not in this package (GPL-2.0-or-later); the optional
-# distribution geofunc-extra-objects holds it.  `--extra-objects DIR` (DIR holds add_curve_extra_objects/) puts it on
-# sys.path; without it the routes that need its operators refuse (geofunc_rt/mc.py ExtraObjectsMissing)
-ADDON = "add_curve_extra_objects"
 
 
 def blender_root():
@@ -88,7 +87,6 @@ def manifest():
 
 STARTUP = set()
 _SHA = {}
-EXTRA = {"dir": None}          # the --extra-objects directory of this process (module_audit's class)
 
 
 def _sha256(p):
@@ -113,9 +111,7 @@ def module_audit(files_sha):
         f = getattr(m, "__file__", None) if m is not None else None
         top = name.split(".")[0]
         rf = os.path.realpath(f) if f else None
-        if rf and EXTRA["dir"] and rf.startswith(EXTRA["dir"] + os.sep):
-            cls = "extra_objects"                   # the optional add-on distribution
-        elif rf and rf.startswith(pk):
+        if rf and rf.startswith(pk):
             cls = "package"
             rel = os.path.relpath(rf, PKG)
             sha = _sha256(rf)
@@ -222,16 +218,9 @@ def main():
         if namespace not in NAMESPACES:
             print(f"geofunc_run: --namespace {namespace!r}: one of {NAMESPACES}", file=sys.stderr)
             sys.exit(2)
-    if "--extra-objects" in argv:                   # the optional add-on distribution's directory
+    if "--extra-objects" in argv:                   # geofunc 1.0.1: the curve add-on's directory; accepted, ignored
         i = argv.index("--extra-objects")
-        extra = os.path.abspath(argv[i + 1]) if i + 1 < len(argv) else ""
         del argv[i:i + 2]
-        if not os.path.isfile(os.path.join(extra, ADDON, "__init__.py")):
-            print(f"geofunc_run: --extra-objects {extra!r}: no {ADDON}/ there (the directory that holds it)",
-                  file=sys.stderr)
-            sys.exit(2)
-        sys.path.insert(1, extra)                   # after PKG, before Blender's own entries
-        EXTRA["dir"] = os.path.realpath(extra)
     mode = MODE_DEFAULT                             # exec or audit (the boolean audit)
     if "--mode" in argv:
         i = argv.index("--mode")

@@ -31,18 +31,16 @@ geofunc doctor
 ```
 
 `geofunc doctor` verifies the runtime payload against its manifest and its baseline, checks the
-fonts, the optional curve add-on, the sandbox and the Blender binary, and runs one small program
-end to end. It exits non-zero when programs cannot run here.
+fonts, the sandbox and the Blender binary, and runs one small program end to end. It exits non-zero
+when programs cannot run here.
 
-Optional:
-
-```bash
-pip install geofunc-extra-objects    # GPL-2.0-or-later: the routes gf.spiral and gf.lathe(<curve object>)
-```
-
-Without `geofunc-extra-objects`, the two routes that run Blender's former "Extra Objects" curve
-add-on -- `gf.spiral` and `gf.lathe` of a curve object -- fail with `refuse:<word>(extra_objects)`
-and an error that names the distribution; every other program runs exactly as with it.
+Nothing else needs installing. geofunc 1.0.1 ran two routes -- `gf.spiral` and `gf.lathe` of a
+curve object -- through Blender's former "Extra Objects" curve add-on, shipped separately as
+`geofunc-extra-objects`. Since 1.0.2 geofunc makes those curve objects itself -- its own Apache-2.0
+code, written with reference to the add-on's source
+([NOTICE](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/NOTICE) 2f) -- with the same
+points, and the separate distribution is no longer used. Every program outside the tolerance class
+of multi-section lofts (`docs/spec.md` 12.3) builds the same mesh as on 1.0.1.
 
 ## Quickstart
 
@@ -103,21 +101,25 @@ prints the vocabulary: 88 words, 9 texture kinds, 16 selectors.
 - [How a program is run](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/docs/execution.md): the run contract --
   the Blender process, the reset before every program, the seed rule, the result and its GLB, the
   status record, the sandbox, resuming.
-- [The conformance suite](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/tests/conformance/): 291 programs, one
+- [The conformance suite](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/tests/conformance/): 310 programs, one
   or more per word, texture kind and selector, with golden records.
 
 ## The Python API
 
 | | |
 |---|---|
-| `geofunc.run(program, out, *, seed_key=None, seed=None, blender=None, timeout=600, mem_gb=16, sandbox=True, strict=True, extra_objects=None, allow_reads=False, read_paths=None, mode="exec")` | one program (a file or its text) to one GLB, in a Blender process and a directory of its own; returns its status record |
-| `geofunc.run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None, sandbox=True, log=None, per_worker=None, idle_limit=None, strict=True, extra_objects=None, isolate=False, allow_reads=False, read_paths=None, mode="exec")` | many programs on a pool of Blender workers -- or, `isolate=True`, each in a process and a directory of its own (programs nobody reviewed: model predictions, evaluation); returns `{id: status record}` and writes `out_dir/glb/<id>.glb`; a second call with the same directory runs only what has no result yet; `per_worker` = programs per Blender process (150); `idle_limit` = how many workers in a row may end without claiming a program before the run stops (default max(8, 2 * workers)); `strict` = the program namespace; `extra_objects` = the optional curve add-on (a directory, `False`, or `None`: look for it); `allow_reads` / `read_paths` = the read allow-list's opt-out / more readable directories; `mode` = `exec` or `audit` (every program run as in `exec`, then its booleans measured) |
+| `geofunc.run(program, out, *, seed_key=None, seed=None, blender=None, timeout=600, mem_gb=16, sandbox=True, strict=True, allow_reads=False, read_paths=None, mode="exec")` | one program (a file or its text) to one GLB, in a Blender process and a directory of its own; returns its status record |
+| `geofunc.run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None, sandbox=True, log=None, per_worker=None, idle_limit=None, strict=True, isolate=False, allow_reads=False, read_paths=None, mode="exec")` | many programs on a pool of Blender workers -- or, `isolate=True`, each in a process and a directory of its own (programs nobody reviewed: model predictions, evaluation); returns `{id: status record}` and writes `out_dir/glb/<id>.glb`; a second call with the same directory runs only what has no result yet; `per_worker` = programs per Blender process (150); `idle_limit` = how many workers in a row may end without claiming a program before the run stops (default max(8, 2 * workers)); `strict` = the program namespace; `allow_reads` / `read_paths` = the read allow-list's opt-out / more readable directories; `mode` = `exec` or `audit` (every program run as in `exec`, then its booleans measured) |
 | `geofunc.words()` | the vocabulary: name, signature, return type, one line of semantics per word |
-| `geofunc.doctor(blender=None, run=True, extra_objects=None)` | the report of `geofunc doctor` as a dict |
+| `geofunc.doctor(blender=None, run=True)` | the report of `geofunc doctor` as a dict |
 | `geofunc.find_blender(blender=None)` | the Blender 5.0.1 binary that will be used, or an exception that says why not |
 | `geofunc.seed_for(key)` | the seed of a sample key |
 | `geofunc.__version__`, `LANGUAGE`, `PROFILE`, `REGISTRY_VERSION` | the package version, `"gf4"`, `"gf-1"`, the vocabulary registry's version |
 | `geofunc.runtime_sha256(base=None)`, `geofunc.fingerprint()` | the hash of the code Blender loads, its data files included (`base`: another payload directory); a digest of this package's Python source |
+
+`extra_objects=` (of `run`, `run_many`, `doctor`) and the options `--extra-objects` / `--no-extra-objects` are
+still accepted, for code written for 1.0.1, and ignored; `geofunc.ExtraObjectsError` still imports, and so does the
+deprecated module `geofunc.extra` (its `find()` returns `None`).
 
 A status record has `ok`; for a program that ran `dt`, `threads`, `gf_profile`, `gf_namespace`,
 `gf_seccomp` (the system-call filter and who installed it), `gf_rt` (runtime statistics and
@@ -161,7 +163,8 @@ for a platform without Landlock or seccomp and programs you trust.
 - The runtime, as the package's own source (`geofunc/_runtime`): the runner, the worker, the
   runtime package `geofunc_rt`, the vocabulary registry, the fonts of `gf.text` and the licence
   texts. `_runtime/MANIFEST.json` holds the sha256 of every file, checked before every run;
-  `_runtime/CHANGES.json` records the payload's baseline (1.0.1), which `geofunc doctor` checks.
+  `_runtime/CHANGES.json` records the payload's baseline (1.0.1) and every change since, which
+  `geofunc doctor` checks.
 - The host package `geofunc`: the launcher, the sandbox, the Blender locator, the CLI and the
   Python API above.
 
@@ -170,10 +173,15 @@ for a platform without Landlock or seccomp and programs you trust.
 - No in-process backend: `geofunc.session()` is declared and raises `NotImplementedError`.
   Programs run in a Blender binary you install.
 - A `gf.loft` on the bridge route with `cuts > 0` and three or more sections is reproducible
-  within the comparator's float tolerance, not bit for bit: Blender 5.0.1 fills the rings between
-  the sections in an order set by memory addresses, so the last float digits depend on what the
-  process allocated before, in a fresh process too
-  ([execution.md](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/docs/execution.md), section 8).
+  only approximately, not bit for bit: Blender 5.0.1 fills the rings between the sections in an
+  order set by memory addresses, so its float digits depend on what the process allocated before,
+  in a fresh process too. Most variants of such a program have the same triangle count and lie
+  within `tol_equal_tris` of each other; some large lofts vary further -- in the replay of 1.0.2's
+  change log, 13 of the 1,398 programs of this class, of 20,000 to 400,000 triangles, by up to
+  4e-5 of the diagonal and 192 triangles. A runtime must reproduce the conformance suite's cases
+  of this class within `tol_equal_tris` and should reproduce every other program of the class
+  within it ([spec](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/docs/spec.md) 12.3;
+  [execution.md](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/docs/execution.md), section 8).
 - The runtime's modules form one private package, `geofunc_rt`: data of this package that only a
   worker imports, not an importable API; the name is reserved.
 - Tested on Linux x86-64 only.
@@ -198,6 +206,6 @@ geofunc's own code is Apache-2.0 ([LICENSE](https://github.com/dyfcalid/code-any
 runtime payload also carries third-party parts under their own licences -- BSD-3-Clause (the core
 copied from procfunc 0.35.1 and the node bindings generated from it), MIT (MeshCoder's bpy_lib),
 Apache-2.0, OFL-1.1 and Bitstream Vera (the fonts of `gf.text`); [NOTICE](https://github.com/dyfcalid/code-any-shape/blob/main/geofunc/NOTICE)
-lists every part. The package carries no GPL file: Blender's former "Extra Objects" curve add-on is
-the separate, optional distribution `geofunc-extra-objects` (GPL-2.0-or-later), and Blender itself
-is not included.
+lists every part. The package carries no GPL file and needs none (geofunc 1.0.1 used the separate
+distribution `geofunc-extra-objects`, GPL-2.0-or-later, for two routes); Blender itself is not
+included.

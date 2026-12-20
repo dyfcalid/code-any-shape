@@ -91,7 +91,6 @@ class Audit(TempDirCase):
         kw.setdefault("sandbox", LANDLOCK)
         kw.setdefault("timeout", 300)
         kw.setdefault("workers", 2)
-        kw.setdefault("extra_objects", False)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             return geofunc.run_many([{"id": k, "text": t, "seed_key": k} for k, t in texts], out, mode=mode, **kw)
@@ -168,8 +167,7 @@ class Audit(TempDirCase):
         out = os.path.join(self.tmp, "one.glb")
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
-            rec = geofunc.run(CASES["hole_far"][0], out, seed_key="hole_far", blender=self.blender, sandbox=LANDLOCK,
-                              extra_objects=False, mode="audit")
+            rec = geofunc.run(CASES["hole_far"][0], out, seed_key="hole_far", blender=self.blender, sandbox=LANDLOCK, mode="audit")
         self.assertTrue(rec["ok"], rec.get("error"))
         self.assertEqual(rec["gf_rt"]["events"].get("hole:noop"), 1)
 

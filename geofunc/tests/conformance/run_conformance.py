@@ -11,9 +11,8 @@
     oriented triangles on the same positions (``h_geo``) and the same GLB vertex count, or, for the tolerance class,
     a mesh within ``tol_equal_tris`` of the golden mesh.
 
-A case newer than the geofunc under test (its ``since``) is skipped unless ``--all-versions``; a case whose route
-needs the optional curve add-on is skipped when the add-on is not installed (the runtime refuses it with
-``refuse:<word>(extra_objects)``).  Exit status 0 when no case failed.
+A case newer than the geofunc under test (its ``since``) is skipped unless ``--all-versions``.  Exit status 0 when
+no case failed.
 """
 from __future__ import annotations
 
@@ -315,9 +314,6 @@ def evaluate(cs, recs, golden, version, all_versions=False):
             continue
         if c.get("since") and vkey(version) < vkey(c["since"]) and not all_versions:
             out[c["id"]] = {"status": "skip", "why": f"needs geofunc >= {c['since']} ({c.get('change')})"}
-            continue
-        if c.get("extra") and not rec.get("ok") and str(rec.get("note") or "").endswith("(extra_objects)"):
-            out[c["id"]] = {"status": "skip", "why": "the optional curve add-on (geofunc-extra-objects) is not installed"}
             continue
         checks = check(c, rec, recs, gcases.get(c["id"]))
         bad = [x for x in checks if not x[1]]

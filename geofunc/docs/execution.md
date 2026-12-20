@@ -1,6 +1,6 @@
 # How a program is run
 
-This page is the run contract of geofunc 1.0 (1.0.1): what happens between
+This page is the run contract of geofunc 1.0 (1.0.2): what happens between
 `geofunc.run(program, out)` and the GLB, and what the status record says. It describes the code as
 it is: the host-side launcher (`geofunc/exec/`) and the runtime payload's runner and worker
 (`_runtime/geofunc_run.py`, `_runtime/tools/exec_worker.py`, `_runtime/geofunc_rt/exec_reset.py`).
@@ -56,9 +56,9 @@ blender -b --factory-startup -t 1 --python <payload>/geofunc_run.py --
 | `-t 1` | One thread. Element order and float-level results depend on Blender's thread count, so the worker exits (status 2) before touching anything when it was started otherwise. The OpenMP, OpenBLAS and MKL pools are set to one thread as well. |
 | `$USER` | Must be set when Blender starts, to any value. Blender reads it at start-up, before any Python runs, and its absence was measured to move a vertex of one program by one float32 unit. The launcher always sets it (the caller's value, else `geofunc`); the runner exits (status 3) without it rather than build a slightly different mesh. |
 | environment | Cleared. A worker starts with `HOME` (an empty directory), `PATH=/usr/bin:/bin`, `USER`, the caller's `TMPDIR`, the runtime's location and the three thread variables; nothing else of the caller's environment reaches it. The launcher adds what it installed (`GF_SANDBOXED`, `GEOFUNC_READS`, `GEOFUNC_SECCOMP`; section 6). The runner then replaces every variable the runtime reads with a fixed value (the font store inside the payload, the geometry-node menu mode, the thread counts) and removes every other variable under the runtime's prefixes and every `PYTHON*` variable. |
-| `sys.path` | Cut to Blender's own entries plus the payload directory (and the optional curve add-on's directory, `--extra-objects`). No user script directory, no site directory of another Python. The payload directory is the import root of the runtime: its top-level modules are the runner `geofunc_run` (the script Blender runs), the runtime package `geofunc_rt` and (from `<payload>/tools`, which the runner and the worker add) the worker `exec_worker` -- no `geofunc` (the host package is never on a worker's path). Beyond the payload, the runtime imports the standard library, Blender's `bpy`, `bmesh` and `mathutils`, Blender's bundled numpy, (through the export operator) Blender's own glTF exporter, and -- only for `gf.spiral` / `gf.lathe` of a curve object -- the curve add-on. |
+| `sys.path` | Cut to Blender's own entries plus the payload directory. No user script directory, no site directory of another Python. The payload directory is the import root of the runtime: its top-level modules are the runner `geofunc_run` (the script Blender runs), the runtime package `geofunc_rt` and (from `<payload>/tools`, which the runner and the worker add) the worker `exec_worker` -- no `geofunc` (the host package is never on a worker's path). Beyond the payload, the runtime imports the standard library, Blender's `bpy`, `bmesh` and `mathutils`, Blender's bundled numpy, (through the export operator) Blender's own glTF exporter; since 1.0.2 no add-on. |
 | `--namespace` | `strict` (the default) or `permissive`: the program namespace (section 1). |
-| `--extra-objects DIR` | The directory that holds `add_curve_extra_objects/` (the optional distribution geofunc-extra-objects, GPL-2.0-or-later), found and verified by the launcher (`geofunc/extra.py`: the argument, `$GEOFUNC_EXTRA_OBJECTS`, the installed distribution; its tree hash must be the verified add-on's). The runtime registers the add-on the first time a program calls one of the ten functions that run its operators -- not before every MeshCoder island. Without it those calls refuse: `refuse:<word>(extra_objects)`, an error that names the distribution. |
+| `--extra-objects DIR` | geofunc 1.0.1: the directory of the optional curve add-on (geofunc-extra-objects). Accepted and ignored since 1.0.2, where no route uses the add-on (1.0.1 exited with status 2 when DIR did not hold it). |
 | bytecode | The runner sets `sys.dont_write_bytecode`: nothing is written into the payload. |
 
 Blender must be able to start with that cleared environment. A build that needs, say, a
@@ -220,14 +220,14 @@ as text) and `traceback` (its last 3,000 characters). The worker goes on with th
 | `gf_profile` | the program ran | the executor profile: `gf-1` |
 | `gf_namespace` | the program ran | `strict` or `permissive` (section 1) |
 | `gf_seccomp` | the program ran | the system-call filter of the worker and who installed it: `<policy>@launcher`, `<policy>@worker` (another launcher started it: the worker installed the filter itself, on every thread), `off` (`sandbox=False`) (section 6) |
-| `gf_rt` | the program ran | runtime statistics: the operations recorded, `events` (`"<word>:<kind>"` -> count: what the runtime noted while building -- an empty selection, a bevel whose strips overlap (`fillet:clamp`), a refusal, a torus built at a list of positions (`torus:at_list`), process state an earlier program had changed (`reset:restored`) ...; the edge operations' events included), `events_dropped` (events past the 500 kept), whether the edge operations were active, `addon_calls` (calls that needed the curve add-on) |
+| `gf_rt` | the program ran | runtime statistics: the operations recorded, `events` (`"<word>:<kind>"` -> count: what the runtime noted while building -- an empty selection, a bevel whose strips overlap (`fillet:clamp`), a refusal, a torus built at a list of positions (`torus:at_list`), process state an earlier program had changed (`reset:restored`) ...; the edge operations' events included), `events_dropped` (events past the 500 kept), whether the edge operations were active |
 | `gf_deg` | the program ran | `gf_rt.events` counted by class (the registry's `STATUS_EVENTS`): `noop` (a word returned its input unchanged), `degraded` (a word built other geometry than the text says), `labels` (construction labels not written; the geometry is the same), `info`, `unclassified` |
 | `n_faces`, `export` | the program reached the export | the faces of the result; `result` (the program's result object) or `scene` (every mesh of the scene: no result object) |
 | `gf_reset` | the program ran | which reset ran: `rt_base` |
 | `seed_literal` | the program ran | the seed the program started from |
 | `error` | not ok | what went wrong (below) |
 | `traceback` | not ok, an exception | the traceback's last 3,000 characters |
-| `note` | not ok, a refusal | `refuse:<word>(<reason>)`: the word declined to build the shape rather than approximate it (`refuse:<word>(extra_objects)`: the route needs the optional curve add-on) |
+| `note` | not ok, a refusal | `refuse:<word>(<reason>)`: the word declined to build the shape rather than approximate it |
 | `reset_retries` | a reset failed before it | how many times the program was handed to a fresh worker (added by the launcher) |
 | `gf_audit` | mode `audit` | the boolean audit of the program (below) |
 | `worker_log` | `run`, not ok | the last lines of the worker's log (the run's directory is removed) |
@@ -291,7 +291,7 @@ started through the launcher `geofunc/exec/sandbox.py`, which installs four laye
    `/dev`, whose `/dev/shm` holds other jobs' files.
 3. **Landlock, reads** (the default; `allow_reads=True` / `--allow-reads` is the opt-out).  The
    process may read only the places the driver names, its scratch, Blender's installation, the
-   runtime payload, the curve add-on, the system directories (`/usr`, `/lib*`, `/bin`, `/sbin`,
+   runtime payload, the system directories (`/usr`, `/lib*`, `/bin`, `/sbin`,
    `/etc`, `/sys`), its own `/proc/<pid>` and `/proc/cpuinfo`, `meminfo`, `stat`, and the device
    files.  A program cannot read a reference mesh, a data set, a home directory or another job's
    files, so whatever geometry it hands in is what it computed.  `read_paths=` / `--read-path` /
@@ -397,8 +397,8 @@ items name other paths below `out_dir`; not the call's own files or directories)
 `.exec_cwd/`, `home/`).
 
 `runtime.json` is the stamp of the run: the geofunc version, the language and profile, the
-runtime hash and package hash of the payload, the registry version, the program namespace, the
-curve add-on (its directory, version and tree hash, or none), Blender's version line and binary,
+runtime hash and package hash of the payload, the registry version, the program namespace,
+Blender's version line and binary,
 the thread count, the programs per worker, the schedule (`isolate`), and the sandbox (the
 launcher on or off, the Landlock ABI, the reads, the seccomp policy, the device files).
 
@@ -406,7 +406,7 @@ launcher on or off, the Landlock ABI, the reads, the seccomp policy, the device 
 line; the others are returned from the file. It refuses, before running anything,
 
 - a directory whose results were written by another runtime hash, in the other program
-  namespace, with another curve add-on (or none) or with the other schedule (`isolate`), and
+  namespace or with the other schedule (`isolate`), and
 - an id that already has a result written from a different program text or seed.
 
 In both cases the answer is a new output directory: a result is never silently replaced and
@@ -447,25 +447,28 @@ exporter writes vertices can differ between two runs of the same program, while 
 oriented triangles on the set of vertex positions does not.
 
 **What no reset pins: one class of loft.** One class of programs gives triangles that are
-reproducible within the comparator's float tolerance, not bit for bit: the programs with a
+reproducible only approximately, not bit for bit: the programs with a
 `gf.loft` on the bridge route (neither `ruled=` nor `smooth=`) with `cuts > 0` and three or more
 sections (or sections written as a comprehension). Blender 5.0.1 builds such a loft with
 `bridge_edge_loops`, whose ring subdivision (`bmo_subdivide_edgering.cc`) visits the pairs of
 neighbouring sections from a set keyed by memory addresses: the order in which the pairs are
 filled, and so the float rounding of the shared rings, follows what the process allocated
-before the program -- earlier programs, but also the add-on registration, the loaded modules and
+before the program -- earlier programs, but also the loaded modules and
 the launch environment. A fresh process is therefore not a fix: in one measurement, the same
 44 of these programs, each alone in a fresh process, gave the same triangles in two runs of one
-job, and differed on 13 and 14 of the 44 from runs of other jobs with the same runtime. The
-variants of one program are a small discrete set; they have the
-same triangle count, differ only in the loft's own parts, by about the last digit of a float32
-(relative area differences below 2e-8), and every variant measured lies within `tol_equal` of
-the reference result. Everything outside this class gave the same triangles in every run
-measured. So:
+job, and differed on 13 and 14 of the 44 from runs of other jobs with the same runtime. For most
+programs the variants of one program are a small discrete set; they have the same triangle count
+and differ only in the loft's own parts, by about the last digit of a float32 (relative area
+differences below 2e-8). Some large lofts vary further: in the replay of geofunc 1.0.2's change
+log, 13 of 1,398 programs of the class, each of 20,000 to 400,000 triangles, had variants up to
+4e-5 of the diagonal and up to 192 triangles apart: one of them between two runs of one runtime,
+each program in a process of its own, 11 between a pooled and an isolated run of one runtime, and
+one only between geofunc 1.0.1 and 1.0.2 (by 1.9e-6 of the diagonal, at equal triangle counts).
+Everything outside this class gave the same triangles in every run measured. So:
 
-- a result of this class is reproducible in the `tol_equal` sense only; two runs, of the same
-  runtime or of two runtimes, are compared on it with the comparator's tolerance, and on every
-  other program by their triangles exactly;
+- a result of this class is reproducible only approximately; two runs, of the same runtime or of
+  two runtimes, are compared on it with a tolerance (`docs/spec.md` 12.3), and on every other
+  program by their triangles exactly;
 - `run` still starts a fresh process for its one program (`run_many(..., per_worker=1)` does so
   for every program of a batch), which keeps every other kind of state an earlier program could
   leave out of the result, but it does not make this class bit-exact.

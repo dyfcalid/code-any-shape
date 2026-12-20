@@ -16,7 +16,6 @@ from geofunc import payload
 from geofunc.exec import blender as B
 from geofunc.exec import launcher as L
 from geofunc.exec import sandbox as S
-from geofunc import extra as X
 from geofunc.exec.program import seed_for
 from harness import FakeEnv, TempDirCase, fake_blender
 
@@ -43,7 +42,6 @@ class FakeCase(TempDirCase, FakeEnv):
         kw.setdefault("workers", 2)
         kw.setdefault("blender", self.bl)
         kw.setdefault("sandbox", LANDLOCK)
-        kw.setdefault("extra_objects", False)          # deterministic command lines (TestExtraObjects tests it)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             return geofunc.run_many(items, kw.pop("out", self.out), **kw)
@@ -164,7 +162,8 @@ class Worker(FakeCase):
             st = json.load(f)
         self.assertEqual(st["runtime_sha256"], payload.manifest()["runtime_sha256"])
         self.assertEqual(st["geofunc"], geofunc.__version__)
-        self.assertEqual((st["namespace"], st["extra_objects"]), ("strict", None))
+        self.assertEqual(st["namespace"], "strict")
+        self.assertNotIn("extra_objects", st)
         self.assertEqual((st["blender"], st["threads"], st["profile"]), ("Blender 5.0.1", 1, "gf-1"))
         want = {"launcher": LANDLOCK, "landlock_abi": S.landlock_abi()}
         if LANDLOCK:
@@ -330,65 +329,16 @@ class Resets(FakeCase):
 
 
 class ExtraObjects(FakeCase):
-    """the optional curve add-on (geofunc-extra-objects): found, verified, handed to the workers"""
+    """extra_objects= (geofunc 1.0.1: the optional curve add-on) is accepted and ignored"""
 
-    def sibling(self):
-        """a verified add-on directory: the installed distribution, $GEOFUNC_EXTRA_OBJECTS or the sibling source
-        tree next to this checkout; skip without one"""
-        if os.environ.get("GEOFUNC_TEST_NO_EXTRA") == "1":     # test a geofunc-only installation as one
-            raise unittest.SkipTest("GEOFUNC_TEST_NO_EXTRA=1")
-        try:
-            info = X.find()
-        except X.ExtraObjectsError:
-            info = None
-        if info:
-            return info["dir"]
-        here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        d = os.path.join(here, "geofunc-extra-objects", "src", "geofunc_extra_objects")
-        if os.path.isdir(os.path.join(d, X.ADDON)):
-            return d
-        raise unittest.SkipTest("no geofunc-extra-objects here")
-
-    def test_the_directory_reaches_the_worker(self):
-        d = self.sibling()
+    def test_it_reaches_nothing(self):
+        d = os.path.join(self.tmp, "anything")
         res = self.many([{"id": "e", "text": "# fake: env\n"}], workers=1, extra_objects=d)
-        argv = res["e"]["argv"]
-        self.assertEqual(argv[argv.index("--extra-objects") + 1], d)
-        with open(os.path.join(self.out, "runtime.json")) as f:
-            st = json.load(f)["extra_objects"]
-        self.assertEqual((st["tree_sha256"], st["files"]), (X.ADDON_TREE_SHA256, X.ADDON_FILES))
-        self.assertEqual(X.find(os.path.join(d, X.ADDON))["dir"], d)             # the add-on directory itself
-
-    def test_without_it_no_option_is_passed(self):
-        res = self.many([{"id": "e", "text": "# fake: env\n"}], workers=1, extra_objects=False)
         self.assertNotIn("--extra-objects", res["e"]["argv"])
-
-    def test_an_unverified_add_on_is_refused(self):
-        bad = os.path.join(self.tmp, "fake_extra", X.ADDON)
-        os.makedirs(bad)
-        with open(os.path.join(bad, "__init__.py"), "w") as f:
-            f.write("bl_info = {}\n")
-        with self.assertRaises(X.ExtraObjectsError):
-            self.many([{"id": "a", "text": "x = 1\n"}], extra_objects=os.path.dirname(bad))
-        self.assertFalse(os.path.exists(self.out))
-        old = os.environ.get(X.ENV_VAR)
-        os.environ[X.ENV_VAR] = os.path.dirname(bad)
-        try:
-            with self.assertRaises(X.ExtraObjectsError):                       # named in the environment: no fall-through
-                X.find()
-            self.assertIsNone(X.find(False))
-        finally:
-            if old is None:
-                os.environ.pop(X.ENV_VAR, None)
-            else:
-                os.environ[X.ENV_VAR] = old
-
-    def test_resuming_with_another_add_on_is_refused(self):
-        d = self.sibling()
-        self.many([{"id": "a", "text": "x = 1\n"}], extra_objects=d)
-        with self.assertRaises(ValueError) as cm:
-            self.many([{"id": "b", "text": "x = 1\n"}], extra_objects=False)
-        self.assertIn("curve add-on", str(cm.exception))
+        with open(os.path.join(self.out, "runtime.json")) as f:
+            self.assertNotIn("extra_objects", json.load(f))
+        res = self.many([{"id": "f", "text": "# fake: env\n"}], workers=1, extra_objects=False)   # resumes: no refusal
+        self.assertTrue(res["f"]["ok"], res["f"])
 
 
 class Refusals(FakeCase):
@@ -621,7 +571,6 @@ class Single(FakeCase):
     def one(self, program, out, **kw):
         kw.setdefault("blender", self.bl)
         kw.setdefault("sandbox", LANDLOCK)
-        kw.setdefault("extra_objects", False)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             return geofunc.run(program, out, **kw)

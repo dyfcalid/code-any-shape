@@ -3464,6 +3464,26 @@
    "kind": "TypeError",
    "ok": false
   },
+  "neg.spiral_direction": {
+   "error": "TypeError: Converting py args to operator properties: enum \"clockwise\" not found in ('COUNTER_CLOCKWISE', 'CLOCKWISE')",
+   "kind": "TypeError",
+   "ok": false
+  },
+  "neg.spiral_direction_type": {
+   "error": "TypeError: Converting py args to operator properties: expected a string enum, not NoneType",
+   "kind": "TypeError",
+   "ok": false
+  },
+  "neg.spiral_turns_frac": {
+   "error": "TypeError: Converting py args to operator properties: CURVE_OT_spirals.turns expected an int type, not float",
+   "kind": "TypeError",
+   "ok": false
+  },
+  "neg.spiral_turns_huge": {
+   "error": "ValueError: Converting py args to operator properties: CURVE_OT_spirals.turns value not in 'int' range ((-0x7fffffff - 1), 0x7fffffff)",
+   "kind": "ValueError",
+   "ok": false
+  },
   "neg.syntax": {
    "error": "SyntaxError: invalid syntax (neg.syntax.py, line 32)",
    "kind": "SyntaxError",
@@ -6189,6 +6209,396 @@
     "solid@v1[twist]"
    ],
    "volume": 0.24982912158910436
+  },
+  "shape.spiral_cw": {
+   "area": 0.33185516272969007,
+   "bbox": [
+    -0.22353816032409668,
+    -0.21902263164520264,
+    -0.07433025538921356,
+    0.2164454162120819,
+    0.22094827890396118,
+    0.07427673786878586
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "a7e81b3520d89e7638e2",
+   "kind": null,
+   "n_glb_verts": 25665,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.003277260556073895
+  },
+  "shape.spiral_dz100": {
+   "area": 27.282581733048143,
+   "bbox": [
+    0.04178649187088013,
+    -0.14983245730400085,
+    -108.69554138183594,
+    0.48172467947006226,
+    0.2901056408882141,
+    108.6963119506836
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "4a402a0cc5e130b53635",
+   "kind": null,
+   "n_glb_verts": 25247,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.2715233198157452
+  },
+  "shape.spiral_dz_m10": {
+   "area": 2.7500662304902597,
+   "bbox": [
+    0.03123059868812561,
+    -0.15266530215740204,
+    -10.871881484985352,
+    0.4711657166481018,
+    0.287261039018631,
+    10.87197208404541
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "df1a5d0397fa3ec93e10",
+   "kind": null,
+   "n_glb_verts": 25712,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.027346903753169685
+  },
+  "shape.spiral_dz_over": {
+   "area": 27.282581733048143,
+   "bbox": [
+    0.04178649187088013,
+    -0.14983245730400085,
+    -108.69554138183594,
+    0.48172467947006226,
+    0.2901056408882141,
+    108.6963119506836
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "4a402a0cc5e130b53635",
+   "kind": null,
+   "n_glb_verts": 25247,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.2715233198157452
+  },
+  "shape.spiral_dz_under": {
+   "area": 2.7500662304902597,
+   "bbox": [
+    0.03123059868812561,
+    -0.15266530215740204,
+    -10.871881484985352,
+    0.4711657166481018,
+    0.287261039018631,
+    10.87197208404541
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "df1a5d0397fa3ec93e10",
+   "kind": null,
+   "n_glb_verts": 25712,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.027346903753169685
+  },
+  "shape.spiral_r100": {
+   "area": 164.5400662058506,
+   "bbox": [
+    -101.86773681640625,
+    -100.51535034179688,
+    -0.07434878498315811,
+    98.17225646972656,
+    99.52470397949219,
+    0.07434689998626709
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "9f9f670168c9d69031ab",
+   "kind": null,
+   "n_glb_verts": 25780,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 1.6372254526597056
+  },
+  "shape.spiral_r_neg": {
+   "area": 0.016136882707997076,
+   "bbox": [
+    -0.02000022865831852,
+    -0.020000003278255463,
+    -0.05434827506542206,
+    0.01999977044761181,
+    0.020000003278255463,
+    0.054347410798072815
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "d7e348d21d9ba6e4a3b0",
+   "kind": null,
+   "n_glb_verts": 12928,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.00013575179663181643
+  },
+  "shape.spiral_r_negzero": {
+   "area": 0.016136882707997076,
+   "bbox": [
+    -0.02000022865831852,
+    -0.020000003278255463,
+    -0.05434827506542206,
+    0.01999977044761181,
+    0.020000003278255463,
+    0.054347410798072815
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "d7e348d21d9ba6e4a3b0",
+   "kind": null,
+   "n_glb_verts": 12928,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.00013575179663181643
+  },
+  "shape.spiral_r_over": {
+   "area": 164.5400662058506,
+   "bbox": [
+    -101.86773681640625,
+    -100.51535034179688,
+    -0.07434878498315811,
+    98.17225646972656,
+    99.52470397949219,
+    0.07434689998626709
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "9f9f670168c9d69031ab",
+   "kind": null,
+   "n_glb_verts": 25780,
+   "n_pos": 6432,
+   "n_tris": 12860,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 1.6372254526597056
+  },
+  "shape.spiral_turns1": {
+   "area": 0.16048596101150517,
+   "bbox": [
+    -0.21035458147525787,
+    -0.2200029045343399,
+    -0.04725348949432373,
+    0.228906512260437,
+    0.21996772289276123,
+    0.04723618924617767
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "e6ace423bc42163fa5d4",
+   "kind": null,
+   "n_glb_verts": 12344,
+   "n_pos": 3104,
+   "n_tris": 6204,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.001572055501388201
+  },
+  "shape.spiral_turns1000": {
+   "area": 65.00019504106447,
+   "bbox": [
+    -0.20986340939998627,
+    -0.21003514528274536,
+    -24.760759353637695,
+    0.21020543575286865,
+    0.2100338637828827,
+    24.75777244567871
+   ],
+   "closed": false,
+   "comp": 1,
+   "genus": null,
+   "h_geo": "a4fe85144e074c8eb85f",
+   "kind": null,
+   "n_glb_verts": 1140348,
+   "n_pos": 285123,
+   "n_tris": 570242,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.16264547373142757
+  },
+  "shape.spiral_turns12_cw": {
+   "area": 1.8873637130712153,
+   "bbox": [
+    -0.21779710054397583,
+    -0.219410702586174,
+    -0.31998369097709656,
+    0.2222118228673935,
+    0.22059619426727295,
+    0.31998398900032043
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "e7e1e55b4a91234c7a57",
+   "kind": null,
+   "n_glb_verts": 146444,
+   "n_pos": 36640,
+   "n_tris": 73276,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.018755311788281968
+  },
+  "shape.spiral_turns9": {
+   "area": 1.4128011318732805,
+   "bbox": [
+    -0.2170976996421814,
+    -0.22078323364257812,
+    -0.24498321115970612,
+    0.22290624678134918,
+    0.21921895444393158,
+    0.24496179819107056
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "1a27d10fcfd56c3c13b7",
+   "kind": null,
+   "n_glb_verts": 109614,
+   "n_pos": 27424,
+   "n_tris": 54844,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.014033190904018092
+  },
+  "shape.spiral_turns_over": {
+   "area": 65.00019504106447,
+   "bbox": [
+    -0.20986340939998627,
+    -0.21003514528274536,
+    -24.760759353637695,
+    0.21020543575286865,
+    0.2100338637828827,
+    24.75777244567871
+   ],
+   "closed": false,
+   "comp": 1,
+   "genus": null,
+   "h_geo": "a4fe85144e074c8eb85f",
+   "kind": null,
+   "n_glb_verts": 1140348,
+   "n_pos": 285123,
+   "n_tris": 570242,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.16264547373142757
+  },
+  "shape.spiral_turns_under": {
+   "area": 0.16048596101150517,
+   "bbox": [
+    -0.21035458147525787,
+    -0.2200029045343399,
+    -0.04725348949432373,
+    0.228906512260437,
+    0.21996772289276123,
+    0.04723618924617767
+   ],
+   "closed": true,
+   "comp": 1,
+   "genus": 0,
+   "h_geo": "e6ace423bc42163fa5d4",
+   "kind": null,
+   "n_glb_verts": 12344,
+   "n_pos": 3104,
+   "n_tris": 6204,
+   "ok": true,
+   "ops": [
+    "bezier@v0",
+    "spiral@v0",
+    "sweep@v1[v0]"
+   ],
+   "volume": 0.001572055501388201
   },
   "shape.sweep_frame_zup": {
    "area": 0.29948240996332154,

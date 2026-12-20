@@ -561,7 +561,6 @@ class Programs(TempDirCase):
     def many(self, items, out, **kw):
         kw.setdefault("blender", self.blender)
         kw.setdefault("timeout", 300)
-        kw.setdefault("extra_objects", False)
         kw.setdefault("read_paths", ())
         old = os.environ.pop(L.READ_PATHS_ENV, None)
         try:

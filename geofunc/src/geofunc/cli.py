@@ -2,9 +2,8 @@
 """The ``geofunc`` command.
 
     geofunc run PROG -o OUT.glb [--seed-key K | --seed N] [--blender PATH] [--timeout S]
-                [--mem-gb G] [--no-sandbox] [--allow-reads] [--read-path DIR]... [--permissive]
-                [--extra-objects DIR | --no-extra-objects] [--json]
-    geofunc doctor [--blender PATH] [--extra-objects DIR] [--no-run] [--json]
+                [--mem-gb G] [--no-sandbox] [--allow-reads] [--read-path DIR]... [--permissive] [--json]
+    geofunc doctor [--blender PATH] [--no-run] [--json]
     geofunc words [--json]
     geofunc version [--json]
 
@@ -26,7 +25,6 @@ def _run(a) -> int:
         rec = run(a.program if a.program != "-" else sys.stdin.read(), a.output, seed_key=a.seed_key,
                   seed=a.seed, blender=a.blender, timeout=a.timeout, mem_gb=a.mem_gb,
                   sandbox=not a.no_sandbox, strict=not a.permissive,
-                  extra_objects=False if a.no_extra_objects else a.extra_objects,
                   allow_reads=a.allow_reads, read_paths=a.read_path)
     except (OSError, ValueError, RuntimeError) as e:
         if a.json:
@@ -50,7 +48,7 @@ def _run(a) -> int:
 
 def _doctor(a) -> int:
     from ._doctor import doctor, render
-    rep = doctor(blender=a.blender, run=not a.no_run, extra_objects=a.extra_objects)
+    rep = doctor(blender=a.blender, run=not a.no_run)
     print(json.dumps(rep, indent=1, default=str) if a.json else render(rep))
     return 0 if rep["ok"] else 1
 
@@ -111,16 +109,14 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--permissive", action="store_true",
                    help="the permissive program namespace (the runtime's whole prelude: bpy, numpy, ...) instead of "
                         "the language's names only")
-    g = p.add_mutually_exclusive_group()
-    g.add_argument("--extra-objects", metavar="DIR",
-                   help="the optional curve add-on (geofunc-extra-objects): the directory that holds "
-                        "add_curve_extra_objects/ (default: $GEOFUNC_EXTRA_OBJECTS, then the installed distribution)")
-    g.add_argument("--no-extra-objects", action="store_true", help="run without the optional curve add-on")
+    # geofunc 1.0.1 options for the optional curve add-on: accepted and ignored (no route needs it since 1.0.2)
+    p.add_argument("--extra-objects", metavar="DIR", help=argparse.SUPPRESS)
+    p.add_argument("--no-extra-objects", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--json", action="store_true", help="print the status record as JSON")
     p.set_defaults(fn=_run)
     p = sub.add_parser("doctor", help="check that programs can run here")
     p.add_argument("--blender", help="the Blender binary to check")
-    p.add_argument("--extra-objects", metavar="DIR", help="the optional curve add-on's directory to check")
+    p.add_argument("--extra-objects", metavar="DIR", help=argparse.SUPPRESS)      # geofunc 1.0.1: ignored
     p.add_argument("--no-run", action="store_true", help="do not run the test program")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=_doctor)

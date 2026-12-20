@@ -1889,7 +1889,4 @@ def program_stats():
     s["edge_program"] = STATE.edge_program
     if STATE.edge_reasons:
         s["edge_reasons"] = list(STATE.edge_reasons)
-    mc = sys.modules.get(_names.mod("mc"))             # calls that needed the curve add-on (geofunc-extra-objects)
-    if mc is not None and getattr(mc, "ADDON_STATE", {}).get("calls"):
-        s["addon_calls"] = mc.ADDON_STATE["calls"]
     return s

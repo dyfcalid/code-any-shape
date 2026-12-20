@@ -1,13 +1,16 @@
 geofunc -- NOTICE
 
 This distribution holds geofunc's own code (section 1) and third-party parts inside the runtime
-payload (section 2).  It carries no GPL file.  The licence expression of the distribution
+payload (section 2, which also records where geofunc's code re-implements the behaviour of other
+software).  It carries no GPL file.  The licence expression of the distribution
 (pyproject.toml) is Apache-2.0 AND BSD-3-Clause AND MIT AND OFL-1.1 AND Bitstream-Vera.
 
 1. geofunc's own code
    The host side (src/geofunc/*.py and src/geofunc/exec/) and the parts of the runtime payload
    (src/geofunc/_runtime/: the runtime package geofunc_rt/, the worker, the runner, the sandbox's
-   system-call filter geofunc_rt/seccomp.py) that are not listed below.
+   system-call filter geofunc_rt/seccomp.py) that are not third-party parts (2a-2d below).
+   2e and 2f record the provenance of geofunc code that re-implements the behaviour of other
+   software; that code is geofunc's own, under this section's licence.
 
    Copyright 2026 Zehan Zheng.
    Licensed under the Apache License, Version 2.0 (the "License"); you may not use these files
@@ -17,8 +20,10 @@ payload (section 2).  It carries no GPL file.  The licence expression of the dis
    either express or implied.  See the License for the specific language governing
    permissions and limitations under the License.
 
-2. Third-party parts carried inside the runtime payload (src/geofunc/_runtime/)
-   Each keeps its own licence.  The licence texts are in LICENSES/ (and in
+2. Third-party parts, and re-implemented behaviour, inside the runtime payload
+   (src/geofunc/_runtime/)
+   Parts a-d are third-party; each keeps its own licence.  Parts e and f are geofunc's own code
+   (section 1), listed for their provenance.  The licence texts are in LICENSES/ (and in
    src/geofunc/_runtime/LICENSES/); the payload's own record of every part, with origins and
    changes, is src/geofunc/_runtime/LICENSE_MANIFEST.json.
 
@@ -34,7 +39,7 @@ payload (section 2).  It carries no GPL file.  The licence expression of the dis
 
    c. MeshCoder bpy_lib -- _runtime/geofunc_rt/mc_bpylib.py
       MIT, Copyright (c) 2025 Zhaoyang Lyu.  Text: LICENSES/MIT.txt and the file's header,
-      which also lists the changes made to it (six edits).
+      which also lists the changes made to it (seven edits).
 
    d. Fonts of gf.text -- _runtime/fonts/ (20 faces; licence text per face in
       _runtime/fonts/licence/, the face list with sources in _runtime/fonts/store.json)
@@ -61,13 +66,27 @@ payload (section 2).  It carries no GPL file.  The licence expression of the dis
       _runtime/geofunc_rt/cad.py.  No OCCT code is included (OCCT itself is LGPL-2.1 with an
       exception).
 
+   f. Curve constructions re-implemented from Blender's former "Extra Objects" add-on --
+      _runtime/geofunc_rt/curve_objects.py.  geofunc's own code (section 1: Apache-2.0, Copyright
+      2026 Zehan Zheng), written for geofunc 1.0.2 as a functional reimplementation of the two curve
+      constructions of that add-on (GPL-2.0-or-later) that geofunc 1.0.1 ran: the spiral of its
+      operator curve.spirals and the circle of curve.simple.  Its requirement is bit-identical
+      output (the same control points, handles and curve settings), so it was written with reference
+      to the add-on's source and checked against the add-on's results.  It contains no file,
+      comment, docstring or other text of the add-on -- apart from the identifiers of the operator
+      (CURVE_OT_spirals), of its properties (spiral_direction, turns, steps, radius, dif_z,
+      use_cyclic_u, handleType) and of their enum values, which its parameters and its error
+      messages use as the operator did -- and no line of its code (generic lines such as `import
+      bpy` apart).  Its arithmetic -- the expressions and the order of the steps -- coincides with
+      the add-on's where bit-identical floating-point results require the same operations in the
+      same order, and three of its local variable names (max_phi, step_phi, step_z) are the
+      add-on's.  The module's header states its provenance.
+
 3. Not part of this distribution
-   - Blender's former bundled "Extra Objects" curve add-on (add_curve_extra_objects, 11 files,
-     GPL-2.0-or-later; one file MIT).  Two routes of the language run its operators
-     (gf.spiral, gf.lathe of a curve object).  It is the separate, optional distribution
-     geofunc-extra-objects, with its own NOTICE and licence texts; geofunc finds it when it is
-     installed (or named: extra_objects= / --extra-objects / $GEOFUNC_EXTRA_OBJECTS) and its
-     Blender workers register it when a program needs it.  Without it those two routes refuse
-     and every other program runs.
+   - Blender's former bundled "Extra Objects" curve add-on (add_curve_extra_objects,
+     GPL-2.0-or-later).  geofunc 1.0.1 ran two routes of the language (gf.spiral, gf.lathe of a
+     curve object) through its operators, from the separate distribution geofunc-extra-objects.
+     Since 1.0.2 geofunc does not ship, import, register or run the add-on: those two curve
+     objects come from geofunc's own module of 2f.
    - Blender.  Programs run in an official Blender 5.0.1 (GPL-2.0-or-later / GPL-3.0-or-later,
      download.blender.org) that the user installs.

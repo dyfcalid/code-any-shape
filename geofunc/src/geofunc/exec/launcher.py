@@ -37,13 +37,13 @@ Output directory of ``run_many``: ``code/`` (the program files), ``status.jsonl`
 ``items.json`` (what every id was run from), ``runtime.json`` (the stamp: runtime hash, Blender, geofunc version,
 sandbox, schedule), ``worker.log``, ``worker_events.jsonl``, and the workers' scratch (``cwd/``, ``.exec_cwd/``;
 isolate: ``items/`` while programs run).  A second call with the same directory runs only the programs that have no
-result yet; it refuses a directory written by another runtime hash, program namespace, curve add-on or schedule, or an
-id whose program text or seed changed since its result was written.
+result yet; it refuses a directory written by another runtime hash, program namespace or schedule, or an id whose
+program text or seed changed since its result was written.
 
 The program namespace: ``strict=True`` (the default) gives a program the language's names only
 (``gf math np random itertools mathutils Vector Matrix Euler bmesh``); ``strict=False`` (permissive) every name the
-runtime's prelude binds (``bpy``, ``numpy``, ``functools`` ...): for evaluating model predictions.  The optional curve
-add-on (geofunc-extra-objects, ``extra_objects=``; geofunc/extra.py) is handed to the workers when found.
+runtime's prelude binds (``bpy``, ``numpy``, ``functools`` ...): for evaluating model predictions.  ``extra_objects=``
+is accepted and ignored: since geofunc 1.0.2 no route needs Blender's former curve add-on.
 
 Standard library only.  Never imports bpy.
 """
@@ -62,7 +62,6 @@ import time
 import warnings
 from pathlib import Path
 
-from .. import extra as _extra
 from .. import payload
 from . import blender as _blender
 from . import safeio as _io
@@ -94,7 +93,8 @@ class WorkerError(RuntimeError):
 # ============================================================================== command and environment
 def worker_cmd(blender, runner, list_path, status_path, claims, max_per_run=MAX_PER_RUN, namespace="strict",
                extra_objects=None, mode="exec") -> list:
-    """The Blender command of one worker (before the sandbox launcher)."""
+    """The Blender command of one worker (before the sandbox launcher).  ``extra_objects`` is accepted and ignored
+    (geofunc 1.0.1: the curve add-on's directory)."""
     if namespace not in NAMESPACES:
         raise ValueError(f"program namespace {namespace!r}: one of {NAMESPACES}")
     if mode not in MODES:
@@ -102,8 +102,6 @@ def worker_cmd(blender, runner, list_path, status_path, claims, max_per_run=MAX_
     cmd = [str(blender), "-b", "--factory-startup", "-t", str(THREADS), "--python", str(runner), "--",
            "--list", str(list_path), "--status", str(status_path), "--claims", str(claims),
            "--max-per-run", str(max_per_run), "--namespace", namespace]
-    if extra_objects:
-        cmd += ["--extra-objects", str(extra_objects)]
     if mode != "exec":
         cmd += ["--mode", mode]
     return cmd
@@ -150,13 +148,11 @@ def _policy():
 
 def stamp(blender, *, sandbox=True, per_worker=MAX_PER_RUN, namespace="strict", extra=None, isolate=False,
           reads="restrict", mode="exec") -> dict:
-    """What runs: written to out_dir/runtime.json by every run_many call."""
+    """What runs: written to out_dir/runtime.json by every run_many call.  ``extra`` is accepted and ignored
+    (geofunc 1.0.1: the curve add-on found by geofunc.extra.find)."""
     from .. import __version__, LANGUAGE, PROFILE
     man = payload.manifest()
     info = _blender.probe(blender)
-    ex = None
-    if extra:
-        ex = {k: extra.get(k) for k in ("dir", "source", "version", "tree_sha256", "files", "licence")}
     sb = {"launcher": bool(sandbox), "landlock_abi": _sandbox.landlock_abi()}
     if sandbox:
         sb.update(reads="allow-list" if reads == "restrict" else "all",
@@ -166,7 +162,7 @@ def stamp(blender, *, sandbox=True, per_worker=MAX_PER_RUN, namespace="strict", 
             "runtime_sha256": man["runtime_sha256"], "package_sha256": man["package_sha256"],
             "runtime_tag": payload.tag(man), "registry_version": man.get("registry_version"),
             "worker": payload.RUNNER, "threads": THREADS, "per_worker": 1 if isolate else per_worker,
-            "isolate": bool(isolate), "namespace": namespace, "mode": mode, "extra_objects": ex,
+            "isolate": bool(isolate), "namespace": namespace, "mode": mode,
             "blender": info.get("version_line"), "blender_bin": info.get("realpath"),
             "blender_build": info.get("build"), "sandbox": sb}
 
@@ -718,14 +714,11 @@ def _check_resume(out_dir, st, work):
         if old_rt != st["runtime_sha256"]:
             raise ValueError(f"run_many: {out_dir} holds results of runtime {str(old_rt)[:16]} ({STAMP}); this "
                              f"is runtime {st['runtime_sha256'][:16]} -- use another output directory")
-        # the program namespace and the curve add-on decide results too
+        # the program namespace decides results too
         old_ns = old.get("namespace", "permissive") if isinstance(old, dict) else None
-        old_ex = ((old.get("extra_objects") or {}).get("tree_sha256") if isinstance(old, dict) else None)
-        new_ex = (st.get("extra_objects") or {}).get("tree_sha256")
-        if old_ns != st["namespace"] or old_ex != new_ex:
-            raise ValueError(f"run_many: {out_dir} holds results run with namespace {old_ns!r} and curve add-on "
-                             f"{str(old_ex)[:16]}; this call has {st['namespace']!r} and {str(new_ex)[:16]} -- use "
-                             "another output directory")
+        if old_ns != st["namespace"]:
+            raise ValueError(f"run_many: {out_dir} holds results run with namespace {old_ns!r}; this call has "
+                             f"{st['namespace']!r} -- use another output directory")
         # the schedule: pooled and isolated results are not mixed in one directory
         old_iso = bool(old.get("isolate", False)) if isinstance(old, dict) else None
         if old_iso != st["isolate"]:
@@ -755,12 +748,10 @@ def _write_json(path, obj):
     _io.write_text(path, json.dumps(obj, indent=1) + "\n")
 
 
-def _read_paths(exe, ex, read_paths):
+def _read_paths(exe, read_paths):
     """the directories a worker reads beyond its own (sandbox.read_allowlist adds the system's): Blender's install, the
-    runtime payload, the curve add-on, the caller's read_paths and $GEOFUNC_READ_PATHS"""
+    runtime payload, the caller's read_paths and $GEOFUNC_READ_PATHS"""
     out = [os.path.dirname(os.path.realpath(exe)), os.path.realpath(payload.root())]
-    if ex:
-        out.append(os.path.realpath(ex["dir"]))
     extra = list(read_paths or ()) + [p for p in os.environ.get(READ_PATHS_ENV, "").split(os.pathsep) if p]
     out += [os.path.realpath(os.fspath(p)) for p in extra]
     seen, keep = set(), []
@@ -796,8 +787,7 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     strict    True (default): a program's globals hold the language's names only (gf, math, np, random,
               itertools, mathutils, Vector, Matrix, Euler, bmesh).  False: the permissive namespace (every name
               the runtime's prelude binds: bpy, numpy, functools ...) -- for evaluating model predictions.
-    extra_objects  the optional curve add-on (geofunc-extra-objects): a directory, False (run without it), or
-              None (default: $GEOFUNC_EXTRA_OBJECTS, then the installed distribution; geofunc/extra.py).
+    extra_objects  accepted and ignored (geofunc 1.0.1: the optional curve add-on; since 1.0.2 no route needs it).
     isolate   True: every program in a Blender process and a directory of its own (module doc) -- for programs
               nobody reviewed (model predictions, evaluation, RL rewards).  False (default): pooled workers.
     allow_reads  True: reads are not restricted (the explicit opt-out of the read allow-list).
@@ -825,7 +815,6 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     namespace = "strict" if strict else "permissive"
     if mode not in MODES:
         raise ValueError(f"run_many: mode {mode!r}: one of {MODES}")
-    ex = _extra.find(extra_objects)
     exe = _blender.find_blender(blender)
     out_dir = Path(out_dir).resolve()
     abi = _sandbox.landlock_abi()
@@ -846,7 +835,7 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     reads = "all" if allow_reads else "restrict"
     # refusals first: nothing is created for a call that cannot run
     work = _prepare(items, out_dir)
-    st = stamp(exe, sandbox=sandbox, per_worker=per_worker, namespace=namespace, extra=ex, isolate=isolate,
+    st = stamp(exe, sandbox=sandbox, per_worker=per_worker, namespace=namespace, isolate=isolate,
                reads=reads, mode=mode)
     known = _check_resume(out_dir, st, work)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -869,7 +858,7 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     wenv = worker_env(out_dir)
     ids = {w["wid"] for w in work}
     runner = payload.runner()
-    rd = _read_paths(exe, ex, read_paths)
+    rd = _read_paths(exe, read_paths)
     live = []                             # every worker started by this call (reaped in the finally below)
     logf = _io.open_regular(out_dir / "worker.log", os.O_WRONLY | os.O_APPEND | os.O_CREAT)
     # pooled: the workers may write their scratch, the claims, the status / event files and the GLB directories, and
@@ -887,13 +876,13 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
 
     def popen(claims):
         cmd = launch(worker_cmd(exe, runner, work_json, status, claims, per_worker, namespace=namespace,
-                                extra_objects=ex["dir"] if ex else None, mode=mode), out_dir, mem_gb=mem_gb,
+                                mode=mode), out_dir, mem_gb=mem_gb,
                      sandbox=sandbox, writable=p_write, readable=p_read, reads=reads)
         return spawn(cmd, out_dir / "cwd")
 
     def popen_item(it):
         cmd = launch(worker_cmd(exe, runner, it.dir / "work.json", it.status, it.dir / "claims", 1,
-                                namespace=namespace, extra_objects=ex["dir"] if ex else None, mode=mode), out_dir,
+                                namespace=namespace, mode=mode), out_dir,
                      mem_gb=mem_gb, sandbox=sandbox, workdir=it.dir / "cwd", writable=[it.dir],
                      readable=[it.dir] + rd, reads=reads)
         return spawn(cmd, it.dir / "cwd")
@@ -945,7 +934,7 @@ def run(program, out, *, seed_key=None, seed=None, blender=None, timeout=600, me
               the seed key is the program file's stem (``chair_012.py`` -> ``chair_012``) -- a program
               given as text needs one of them.
 
-    strict, extra_objects, allow_reads, read_paths, mode   as for ``run_many``.
+    strict, extra_objects, allow_reads, read_paths, mode   as for ``run_many`` (extra_objects: ignored).
 
     The program runs in a Blender process and a directory of its own (``run_many(isolate=True)``) below the
     temporary directory (``$TMPDIR``); only the GLB leaves it.  ``ok`` is true only when the program ran and the GLB is
@@ -967,7 +956,7 @@ def run(program, out, *, seed_key=None, seed=None, blender=None, timeout=600, me
         glb = os.path.join(work, "glb", "out.glb")
         res = run_many([{"id": uid, "text": text, "seed": literal, "glb": glb}], work, workers=1,
                        timeout=timeout, mem_gb=mem_gb, blender=blender, sandbox=sandbox, idle_limit=2, strict=strict,
-                       extra_objects=extra_objects, isolate=True, allow_reads=allow_reads, read_paths=read_paths,
+                       isolate=True, allow_reads=allow_reads, read_paths=read_paths,
                        mode=mode)
         rec = res[uid]
         if rec.get("ok") and _io.regular_file(glb, work) is None and os.path.getsize(glb) > 0:
