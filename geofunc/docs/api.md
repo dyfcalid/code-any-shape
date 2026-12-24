@@ -1,4 +1,4 @@
-# GeoFunc word reference (GeoFunc 1.0, spelling gf4, profile gf-1, registry 1.0)
+# GeoFunc word reference (GeoFunc 1.1, spelling gf4, profiles gf-1 and gf-1-bpy52, registry 1.0)
 
 A program is Python text that imports nothing, defines `def geometry():` and returns a `Mesh` or `Group` built from `gf` words. Its names: gf, math, np, random, itertools, mathutils, Vector, Matrix, Euler, bmesh (`bmesh` inside a `gf.island` function), Python's builtins and the names it binds. Units: lengths are plain numbers, angles radians, Z is up, right-handed.
 

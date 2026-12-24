@@ -9,6 +9,11 @@ import keyword as _keyword
 
 _STATE = {"installed": False}
 
+# Blender 5.2 (geofunc 1.1.0's opt-in runtime: Blender 5.2.6 as the bpy module, profile gf-1-bpy52).  Every adaptation
+# to 5.2 below is taken only when it is set; on Blender 5.0.1 (the default runtime, profile gf-1) the code that runs is
+# geofunc 1.0.2's
+LATER_BLENDER = tuple(bpy.app.version[:2]) >= (5, 2)
+
 
 def _pascal_to_snake(name: str) -> str:
     """procfunc.codegen.identifiers.pascal_to_snake (copied: the codegen package is not part of the core)"""
@@ -89,6 +94,10 @@ _ENUM_MSG = _re.compile(r"not found in \\(([^)]*)\\)")
 _SYNONYMS = (("minimum", "min"), ("maximum", "max"))
 
 _REMOVED_SOCKETS = {("GeometryNodeTriangulate", "minvertices")}
+if LATER_BLENDER:
+    # Compare's Epsilon of an INT comparison: Blender 5.2 builds only the sockets of the data type (5.0's was there,
+    # disabled and unread); its plain value is absorbed like Triangulate's min_vertices
+    _REMOVED_SOCKETS.add(("FunctionNodeCompare", "epsilon"))
 
 _EXEC_STATE = {"installed": False, "redirected": 0, "unmapped": 0}
 
@@ -434,6 +443,8 @@ def _rebuild_canonical(me):
 
 def install_uv_sphere_order_shim() -> bool:
     """Blender 5.0's UV sphere (`bpy.ops.mesh.primitive_uv_sphere_add`, which procfunc's `mesh_uv_sphere` calls, and `bmesh.ops.create_uvsphere`) has the same vertices every time but its faces / edges in a different ORDER on every call, within one process too."""
+    if LATER_BLENDER:
+        return _install_uv_sphere_order_shim_52()
     import bmesh
     import bpy
     try:
@@ -477,6 +488,190 @@ def install_uv_sphere_order_shim() -> bool:
     return True
 
 
+def _install_uv_sphere_order_shim_52() -> bool:
+    """install_uv_sphere_order_shim on Blender 5.2 (the opt-in runtime).  The operator is reached through the Python
+    class that calls every operator (as on 5.0: `bpy.ops._BPyOpsSubModOp`) or, where operators are C callables made at
+    each attribute access (Blender 5.2), through the function of `bpy.ops` that makes them
+    (`_bpy_ops_submodule__getattr__`); bmesh.ops.create_uvsphere is wrapped as on 5.0."""
+    import bmesh
+    import bpy
+    try:
+        import bpy.ops as _ops_mod
+    except Exception:  # noqa: BLE001
+        return False
+    names = vars(_ops_mod)            # not getattr: 5.2's bpy.ops answers any name with a submodule
+    op_cls = names.get("_BPyOpsSubModOp")
+    make_op = names.get("_bpy_ops_submodule__getattr__")
+    if op_cls is None and make_op is None:
+        return False
+
+    def canonical_after(ret):
+        try:
+            if "FINISHED" in ret and bpy.context.mode == "OBJECT":
+                ob = bpy.context.active_object
+                if ob is not None and ob.type == "MESH":
+                    _rebuild_canonical(ob.data)
+        except Exception:  # noqa: BLE001
+            pass
+        return ret
+
+    if op_cls is not None:
+        if getattr(op_cls.__call__, "_uv_sphere_shim", False):
+            return True
+        orig_call = op_cls.__call__
+
+        def __call__(self, *args, **kw):
+            ret = orig_call(self, *args, **kw)
+            if self._module == "mesh" and self._func == "primitive_uv_sphere_add":
+                canonical_after(ret)
+            return ret
+        __call__._uv_sphere_shim = True
+        op_cls.__call__ = __call__
+    else:
+        if getattr(make_op, "_uv_sphere_shim", False):
+            return True
+
+        class _SphereOp:
+            """bpy.ops.mesh.primitive_uv_sphere_add, canonical after each call (other attributes: the operator's)"""
+            __slots__ = ("_op",)
+
+            def __init__(self, op):
+                self._op = op
+
+            def __call__(self, *args, **kw):
+                return canonical_after(self._op(*args, **kw))
+
+            def __getattr__(self, name):
+                return getattr(self._op, name)
+
+        def submodule_getattr(module, func):
+            op = make_op(module, func)
+            return _SphereOp(op) if module == "mesh" and func == "primitive_uv_sphere_add" else op
+        submodule_getattr._uv_sphere_shim = True
+        _ops_mod._bpy_ops_submodule__getattr__ = submodule_getattr
+    try:
+        orig_bm = bmesh.ops.create_uvsphere
+
+        def create_uvsphere(bm, *a, **k):
+            ret = orig_bm(bm, *a, **k)
+            try:
+                new = set(ret.get("verts", ()))
+                faces = [f for f in bm.faces if all(v in new for v in f.verts)]
+                edges = [e for e in bm.edges if all(v in new for v in e.verts)]
+                _canonical_order(bm, faces, edges)
+            except Exception:  # noqa: BLE001
+                pass
+            return ret
+        bmesh.ops.create_uvsphere = create_uvsphere
+    except Exception:  # noqa: BLE001
+        pass
+    return True
+
+
+APPLY_PIN_KW = "corrective_flip_normals"
+
+
+def install_apply_orientation_pin() -> bool:
+    """Blender 5.2's `object.transform_apply` has a new option `corrective_flip_normals`, on by default: applying a
+    transform whose scale is negative reverses the faces' winding, which Blender 5.0.1 left as it was (MeshCoder's
+    routes apply the scales a program gives them).  On Blender 5.2 (the opt-in runtime) every call of the operator that
+    does not name the option runs with it off: 5.0.1's orientation, GeoFunc 1.0's meaning.  Reached as the UV sphere's
+    shim reaches its operator (the Python class that calls every operator, or the function of `bpy.ops` that makes the
+    operator callables); chained onto that shim.  Not installed on Blender 5.0.1, which has no such option."""
+    if not LATER_BLENDER:
+        return False
+    try:
+        import bpy.ops as _ops_mod
+    except Exception:  # noqa: BLE001
+        return False
+    names = vars(_ops_mod)            # not getattr: 5.2's bpy.ops answers any name with a submodule
+    op_cls = names.get("_BPyOpsSubModOp")
+    make_op = names.get("_bpy_ops_submodule__getattr__")
+    if op_cls is not None:
+        orig_call = op_cls.__call__
+        if getattr(orig_call, "_apply_pin", False):
+            return True
+
+        def __call__(self, *args, **kw):
+            if self._module == "object" and self._func == "transform_apply" and APPLY_PIN_KW not in kw:
+                kw[APPLY_PIN_KW] = False
+            return orig_call(self, *args, **kw)
+        __call__._apply_pin = True
+        __call__._uv_sphere_shim = getattr(orig_call, "_uv_sphere_shim", False)
+        op_cls.__call__ = __call__
+        return True
+    if make_op is None:
+        return False
+    if getattr(make_op, "_apply_pin", False):
+        return True
+
+    class _ApplyOp:
+        """bpy.ops.object.transform_apply with corrective_flip_normals off unless named (other attributes: the
+        operator's)"""
+        __slots__ = ("_op",)
+
+        def __init__(self, op):
+            self._op = op
+
+        def __call__(self, *args, **kw):
+            if APPLY_PIN_KW not in kw:
+                kw[APPLY_PIN_KW] = False
+            return self._op(*args, **kw)
+
+        def __getattr__(self, name):
+            return getattr(self._op, name)
+
+    def submodule_getattr(module, func):
+        op = make_op(module, func)
+        return _ApplyOp(op) if module == "object" and func == "transform_apply" else op
+    submodule_getattr._apply_pin = True
+    submodule_getattr._uv_sphere_shim = getattr(make_op, "_uv_sphere_shim", False)
+    _ops_mod._bpy_ops_submodule__getattr__ = submodule_getattr
+    return True
+
+
+# defaults a later Blender changed, back to Blender 5.0.1's (Blender 5.2.6, the opt-in runtime): what a node gets when a
+# binding leaves the input or property unset.  node type -> [(input identifier | "prop:" name, 5.0.1 value)]; a node
+# without that input / property (5.0.1 has no Pivot Point socket) is left alone.  Used only when LATER_BLENDER.
+DEFAULTS_501 = {
+    "ShaderNodeMix": [("Factor_Float", 0.5)],                       # 5.2: 1.0
+    "GeometryNodeSwitch": [("prop:input_type", "GEOMETRY")],         # 5.2: FLOAT
+    "GeometryNodeIndexSwitch": [("prop:data_type", "GEOMETRY")],     # 5.2: FLOAT
+    "GeometryNodeStringToCurves": [("Pivot Point", "Bottom Left")],  # 5.2: Midpoint (5.0.1: pivot_mode BOTTOM_LEFT)
+}
+
+
+# properties Blender 5.2 turned into sockets of another name (Blender 5.2.6, the opt-in runtime): (node type, 5.0.1
+# property) -> the identifier of the 5.2 socket that takes the binding's value.  The other properties that became
+# sockets keep their name (String to Curves' align_x / align_y / overflow, Triangulate's min_vertices) and are found by
+# it.  Used only when LATER_BLENDER.
+RENAMED_52 = {
+    ("GeometryNodeStringToCurves", "pivot_mode"): "Pivot Point",     # 5.0.1: pivot_mode, BOTTOM_LEFT ... MIDPOINT
+}
+
+
+def pin_501_defaults(bl_node) -> int:
+    """write DEFAULTS_501 into a node just made; -> how many values changed"""
+    n = 0
+    for key, value in DEFAULTS_501.get(bl_node.bl_idname, ()):
+        try:
+            if key.startswith("prop:"):
+                name = key[5:]
+                if hasattr(bl_node, name) and getattr(bl_node, name) != value:
+                    setattr(bl_node, name, value)
+                    n += 1
+                continue
+            sock = next((s for s in bl_node.inputs if s.identifier == key), None)
+            if sock is not None and hasattr(sock, "default_value") and sock.default_value != value:
+                sock.default_value = value
+                n += 1
+        except Exception:  # noqa: BLE001
+            _EXEC_STATE["pin_501_failed"] = _EXEC_STATE.get("pin_501_failed", 0) + 1
+    if n:
+        _EXEC_STATE["pinned_501_defaults"] = _EXEC_STATE.get("pinned_501_defaults", 0) + n
+    return n
+
+
 def install_exec() -> dict:
     install_default_broadcast()
     install_float_curve_handles()
@@ -486,11 +681,15 @@ def install_exec() -> dict:
     install_primary_output_shim()
     install_legacy_normals_shim()
     _EXEC_STATE["uv_sphere_order_shim"] = install_uv_sphere_order_shim()
+    if LATER_BLENDER:
+        _EXEC_STATE["apply_orientation_pin"] = install_apply_orientation_pin()
     try:
         install_attr_domain_shim()
     except Exception as exc:  # noqa: BLE001
         _EXEC_STATE["attr_domain_shim_error"] = f"{type(exc).__name__}: {exc}"[:120]
     from .nodes.execute import construct_standard as _cs
+    if LATER_BLENDER:
+        _cs.AFTER_NEW = pin_501_defaults
 
     orig_set = _cs._set_node_attribute
 
@@ -499,6 +698,9 @@ def install_exec() -> dict:
         if hasattr(bl_node, k):
             return orig_set(bl_node, k, v)
         sock = next((s for s in bl_node.inputs if _pyid(s.name) == k), None)
+        if sock is None and LATER_BLENDER and (bl_node.bl_idname, k) in RENAMED_52:
+            ident = RENAMED_52[(bl_node.bl_idname, k)]
+            sock = next((s for s in bl_node.inputs if s.identifier == ident), None)
         if sock is None or not hasattr(sock, "default_value"):
             # neither an RNA property nor a socket on this node: the option
             # no longer exists in 5.0 (Triangulate lost `ngon_method`).
@@ -599,7 +801,7 @@ def install_exec() -> dict:
                             _EXEC_STATE.get("bound_disabled_socket", 0) + 1)
                         return sock
                 raise
-            if "no enabled output socket" in msg and \
+            if ("no enabled output socket" in msg or (LATER_BLENDER and "has no socket matching" in msg)) and \
                     (node.bl_idname, _norm(want)) in _REMOVED_SOCKETS and \
                     not hasattr(input_val, "node"):     # a plain value
                 _EXEC_STATE["absorbed_removed_input"] = (

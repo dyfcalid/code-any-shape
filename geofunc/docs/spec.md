@@ -1,13 +1,16 @@
 # GeoFunc Language Specification
 
-**GeoFunc 1.0** -- spelling `gf4`, profile `gf-1`, vocabulary registry `1.0`. This edition describes the semantics
-of the reference runtime carried by geofunc **1.0.1**; geofunc 1.0.2 carries another runtime of the same edition
-(13.2). A change a program can observe comes with a new version of geofunc and is listed in its change log. The
-licence of this document and of geofunc's own code is Apache-2.0.
+**GeoFunc 1.1** -- spelling `gf4`, vocabulary registry `1.0`, two profiles over the same words: **`gf-1`**, on Blender
+5.0.1 (the default runtime; GeoFunc 1.0's profile, unchanged), and **`gf-1-bpy52`**, on Blender 5.2.6 as the `bpy`
+module (new in this edition; section 15.2). Under `gf-1` this edition describes the semantics of the reference runtime
+carried by geofunc **1.0.1**, as GeoFunc 1.0 did; geofunc 1.0.2 and 1.1.0 carry other runtimes of that profile (13.2).
+Under `gf-1-bpy52` it describes the reference runtime carried by geofunc **1.1.0**. A change a program can observe comes
+with a new version of geofunc and is listed in its change log. The licence of this document and of geofunc's own code
+is Apache-2.0.
 
 The tables of Appendix A and the values this document quotes from the runtime -- signatures, defaults, registry and
-runtime constants -- are those of the registry and the runtime of geofunc 1.0.1. `docs/api.md` is the prompt-sized
-word reference taken from the same registry.
+runtime constants -- are those of the registry and the runtime of geofunc 1.1.0 (the same as 1.0.1's). `docs/api.md`
+is the prompt-sized word reference taken from the same registry.
 
 ## Contents
 
@@ -25,7 +28,7 @@ word reference taken from the same registry.
 12. Determinism and reproducibility
 13. Versions and profiles
 14. Conformance
-15. The normative Blender
+15. The normative Blenders
 Appendix A. Tables
 
 ---
@@ -45,9 +48,11 @@ Two subjects conform:
 * a **runtime** conforms when it executes conforming programs as sections 4 to 12 require, which the conformance
   suite tests (section 14).
 
-The geometry a word builds is defined by **Blender 5.0.1** (section 15): where this document says a word is a
-Blender operation with given inputs, the result is the result of that operation in Blender 5.0.1 with every other
-input at the value this document pins (section 11), not at whatever value another Blender version has. Where this
+The geometry a word builds is defined by the **normative Blender of the profile** a runtime executes (section 15):
+**Blender 5.0.1** under `gf-1`, Blender 5.2.6 (the `bpy` module) under `gf-1-bpy52`. Where this document says a word is
+a Blender operation with given inputs, the result is the result of that operation in that Blender with every other
+input at the value this document pins (section 11) -- Blender 5.0.1's values, under both profiles (15.2) --, not at
+whatever value another Blender version has. Where this
 document and the reference runtime disagree, the disagreement is a defect of one of them; the reference runtime's
 behaviour, as recorded in the conformance suite's golden file, is authoritative until the defect is resolved.
 
@@ -59,7 +64,8 @@ Notation: `gf.word(a, b, *, k=v)` -- parameters before `*` are positional, after
 
 A GeoFunc program is a Python module that defines one function `geometry()`. The function calls words of the
 namespace `gf` -- `gf.box`, `gf.solid`, `gf.cut`, `gf.fillet` ... -- and returns the shape. A runtime executes the
-text inside Blender 5.0.1, realises the returned value as one mesh, and writes it as a binary glTF file (GLB) together
+text inside its profile's Blender (Blender 5.0.1 under `gf-1`), realises the returned value as one mesh, and writes it
+as a binary glTF file (GLB) together
 with a status record.
 
 ```python
@@ -108,7 +114,7 @@ A program's free names are exactly:
 |---|---|
 | `gf` | the vocabulary namespace (read-only: assigning an attribute raises `AttributeError`) |
 | `math`, `random`, `itertools` | the Python standard-library modules |
-| `np` | NumPy (the version Blender 5.0.1 bundles: 1.26.4) |
+| `np` | NumPy (the version Blender 5.0.1 bundles: 1.26.4; under `gf-1-bpy52` NumPy 2.5.5, 15.2) |
 | `mathutils`, `Vector`, `Matrix`, `Euler` | Blender's `mathutils` and three of its classes |
 | `bmesh` | Blender's `bmesh` module, for use inside a function passed to `gf.island` only |
 
@@ -207,11 +213,15 @@ or the name `asset_result` outside `geometry`, switches the entry off (3.3) -- h
 
 ### 4.1 The process
 
-A runtime executes programs in **Blender 5.0.1** (section 15) started as
+A runtime executes programs in its profile's normative Blender (section 15: **Blender 5.0.1** under `gf-1`) started
+as
 
 ```
 blender -b --factory-startup -t 1 --python <runner> -- <arguments>
 ```
+
+(Under `gf-1-bpy52`, Blender 5.2.6 as the `bpy` module has no command line: the reference runtime starts the module's
+Python with the payload's `bpy_blender.py`, which reads these options and keeps their meaning; 15.2.)
 
 * `-b`: no window. `--factory-startup`: no user preferences, start-up file or add-ons; the scene every program
   starts from is Blender's factory scene.
@@ -219,6 +229,9 @@ blender -b --factory-startup -t 1 --python <runner> -- <arguments>
   started with any other thread count MUST NOT run programs. The OpenMP, OpenBLAS and MKL thread pools are set to 1.
 * The environment is cleared except `HOME` (an empty directory), `PATH=/usr/bin:/bin`, `TMPDIR`, the thread
   variables and `USER`, which MUST be set (Blender reads it at start-up; its absence was measured to move a vertex).
+  Under `gf-1-bpy52` the process also holds `LD_PRELOAD` (TBB's malloc proxy), `PYTHONHASHSEED=0`, `GEOFUNC_CPU` (the
+  CPU it is bound to) and `GEOFUNC_BPY_REEXEC` (15.2). The runner removes every `PYTHON*` variable from what a
+  program sees, `PYTHONHASHSEED` among them (its effect stays); the other three stay visible.
 * The import path holds Blender's own entries and the runtime's files. Beyond those the runtime imports only the
   standard library, Blender's `bpy`, `bmesh`, `mathutils`, its bundled NumPy and its glTF exporter. The reference
   runtime's own modules are one package, `geofunc_rt`: a program does not import it (3.1); one that does meets the
@@ -267,7 +280,8 @@ mesh object of the scene (status `export: "scene"`). A result without a face (no
 points-only mesh, a one-vertex placeholder) is the failure `empty-geometry`.
 
 **Export.** The result objects are selected and exported with Blender's glTF exporter as one binary file:
-`export_scene.gltf(export_format="GLB", use_selection=True)`, every other option at Blender 5.0.1's default. The
+`export_scene.gltf(export_format="GLB", use_selection=True)`, every other option at the default of the profile's
+Blender (5.0.1 under `gf-1`; 15.2 lists what Blender 5.2.6 changed). The
 file holds triangles in world coordinates in glTF's Y-up frame (Blender's `(x, y, z)` is written `(x, z, -y)`).
 
 **Failure.** Any exception, raised at module level or inside `geometry()`, ends that program only: its status
@@ -292,7 +306,8 @@ with `s` the seed line's integer, calling the functions as they were when the ru
 rebinds `np.random.seed` cannot change the next program's seeding). A program that seeds a generator itself draws
 from its own seed from then on. Words with a `seed=` parameter (`gf.scatter`, `gf.noise`) use that literal value
 and are independent of the seed line. A program MUST NOT depend on Python's `hash()` of `str` / `bytes` (randomised
-per process: Blender's Python ignores `PYTHONHASHSEED`) nor on the iteration order of a `set` of such values.
+per process under `gf-1`: Blender 5.0.1's Python ignores `PYTHONHASHSEED`; fixed under `gf-1-bpy52`, which starts with
+`PYTHONHASHSEED=0`) nor on the iteration order of a `set` of such values.
 
 ### 4.5 The status record
 
@@ -307,7 +322,8 @@ Every program produces exactly one status record (a JSON object):
 | `n_faces`, `export` | the result was collected | faces of the result; `result` or `scene` (4.3) |
 | `dt` | the program ran | seconds from the reset to the export |
 | `threads` | the program ran | Blender's thread count: 1 |
-| `gf_profile` | the program ran | the profile: `gf-1` |
+| `gf_profile` | the program ran; under `gf-1-bpy52` every record | the profile: `gf-1` or `gf-1-bpy52` (13.1) |
+| `gf_bpy` | the program ran under `gf-1-bpy52` | the worker's CPU, its allocator, the UV sphere's order shim and `transform_apply`'s orientation pin (15.2) |
 | `gf_namespace` | the program ran | `strict` or `permissive` |
 | `gf_seccomp` | the program ran | the system-call filter in force (4.7) |
 | `gf_rt` | the program ran | runtime statistics: `ops` (the operations run, as `word@version[route]` -> count), `events` (`<word>:<kind>` -> count), `events_dropped` (events past the first 500 kept), `edge_program` (section 9.1) |
@@ -338,7 +354,8 @@ conforming runtime MAY organise its host side differently, provided every progra
 
 Programs are untrusted code. A conforming runtime MUST prevent a program from writing outside the directories its
 own run writes (its scratch directory and its outputs), and MUST bound its memory. The reference
-runtime also, by default: confines reads to its own directories, Blender's installation, the runtime's files and the
+runtime also, by default: confines reads to its own directories, Blender's installation (under `gf-1-bpy52`: the
+runtime's directory and its Python's installation), the runtime's files and the
 system directories; installs a system-call filter that refuses `truncate` / `ftruncate`, opening with `O_TRUNC` but no
 write mode, mode / owner / time / extended-attribute changes, sockets of every domain, new processes and signals to
 other processes; and gives every unreviewed program a process and a directory of its own. A refused write or read is
@@ -505,8 +522,10 @@ otherwise the transform is about the value's own origin.
 counts is not a multiple of 4, and the translation and scale are plain numbers, the rotation is applied as an exact
 signed permutation matrix (built in integers, Blender's XYZ order); any other rotation -- a whole turn such as
 `(2 * math.pi, 0, 0)` included -- goes through Blender's float32 sine and cosine (`cos(pi/2)` = -4.4e-8; `sin(2 pi)`
-= 1.7e-7). *Note:* a value of `1.571` is not a quarter turn. On the exact route a rotation acts only through its
-matrix: two rotations of quarter turns that give the same matrix, neither of them a whole turn, are the same placement
+= 1.7e-7: Blender 5.0.1, `gf-1`, moves the corners of a box turned by a whole turn by about 4e-7; Blender 5.2.6,
+`gf-1-bpy52`, leaves them where they are, 15.2). *Note:* a value of `1.571` is not a quarter turn. On the exact
+route a rotation acts only through its matrix: two rotations of quarter turns that give the same matrix, neither of
+them a whole turn, are the same placement
 and MUST give the same result -- unless the value is a primitive with provenance that a word of 6.3 rebuilds (below)
 -- `(0, math.pi, math.pi)` and `(math.pi, 0, 0)` are both diag(1, -1, -1); `(math.pi / 2, math.pi, -math.pi / 2)`
 and `(-math.pi / 2, 0, math.pi / 2)` are one matrix too. The frame of `gf.hole` follows 10.3. *Basis:* the integer
@@ -615,6 +634,8 @@ the "is zero" test of a placement 1e-9.
 Appendix A.1 lists every word with its published signature, result type and the operation version the profile runs.
 This section gives each word's semantics. A word is defined by the Blender 5.0.1 operations it performs with the
 inputs stated; every input not stated is pinned (section 11) or is the operation's own default in Blender 5.0.1.
+Under `gf-1-bpy52` the word performs the same operations in Blender 5.2.6, with the same values: where 5.2.6 changed
+an operation's default or its inputs, the runtime writes 5.0.1's value or refuses (15.2).
 
 ### 8.1 2-D profiles
 
@@ -1071,12 +1092,14 @@ normalised, Offset 0, Gain 1) read by `gf.displace` at the value's positions: wi
 seed is not scaled with the program's lengths.
 
 **`tex.<kind>(...)`** -- a Blender legacy texture (`bpy.data.textures`) for `gf.displace`; every property is set
-(the arguments, the pins of Appendix A.4, Blender 5.0.1's defaults for the rest). The kinds and signatures are in
+(the arguments, the pins of Appendix A.4, Blender 5.0.1's defaults for the rest; 15.2 for Blender 5.2.6). The kinds
+and signatures are in
 Appendix A.4. Texture values are in [0, 1] except `distorted_noise` (signed) and `musgrave` (unbounded).
 
 **`gn`** -- `gf.gn.<module>.<node>(...)` builds the Blender geometry-node or function node of that name through
 bindings generated from Blender 5.0.1's node definitions (inputs by their snake-case socket names, properties by
-keyword; menu values strictly as Blender spells them); `@gf.gn.fn` makes a helper a node group. A value of `gf.gn` is
+keyword; menu values strictly as Blender spells them; under `gf-1-bpy52` with the node changes of Blender 5.2 absorbed
+or, for the List nodes, refused: 15.2); `@gf.gn.fn` makes a helper a node group. A value of `gf.gn` is
 a geometry or field socket usable wherever a word takes a geometry or a field.
 
 ### 8.11 Escapes (layers L2a, L2b)
@@ -1253,7 +1276,8 @@ Bevel whose program writes only `segments` is therefore 0.10000000149011612 prog
 ### 12.1 What a result depends on
 
 A result is a function of four things only: the program text, the seed, the runtime (its files, identified by the
-runtime hash of 13.1) and Blender 5.0.1. Everything else -- thread counts, the start-up scene, the environment, the
+runtime hash of 13.1) and the profile's normative Blender (section 15). Everything else -- thread counts, the start-up
+scene, the environment, the
 import path, earlier programs of the process -- is pinned by section 4, with the exception of 12.3.
 
 Two results are compared by their **geometry digest** `h_geo`: the distinct world positions (float64 of the float32
@@ -1357,7 +1381,7 @@ same. A release that changes the runtime's code replays a reference set (13.1), 
 | specification | the language | the language changes: words, signatures, semantics |
 | spelling | the rules of program text (section 3) | the rules of program text change |
 | registry | the vocabulary registry | the vocabulary registry changes |
-| profile | the table of operation versions a runtime executes | that table changes |
+| profile | the table of operation versions a runtime executes, and the normative Blender it executes them on (section 15) | that table or that Blender changes |
 | runtime | the runtime's code: `runtime_sha256()` = sha256 over `<path>\0<sha256 of the file>\n` of every runtime file in sorted path order -- every file Blender loads, data included (the core's data, the runner, the font store and the registry's word table `registry_data/`) | any byte of the code Blender loads changes |
 | package | the geofunc release (`geofunc <major>.<minor>.<patch>`) | a release |
 
@@ -1372,42 +1396,52 @@ The values of this edition:
 
 | axis | value |
 |---|---|
-| specification | `GeoFunc 1.0` |
+| specification | `GeoFunc 1.1` |
 | spelling | `gf4` |
 | registry | `1.0` |
-| profile | `gf-1` |
-| runtime | the reference runtime (13.2): `geofunc.runtime_sha256()` of geofunc 1.0.1, `3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9`; geofunc 1.0.2's runtime, `1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7`, keeps the profile (13.2) |
-| package | `geofunc 1.0.1` (the reference runtime's); `geofunc 1.0.2` |
+| profile | `gf-1` (Blender 5.0.1, the default runtime) and `gf-1-bpy52` (Blender 5.2.6 as the `bpy` module) |
+| runtime | `gf-1`: the reference runtime (13.2), `geofunc.runtime_sha256()` of geofunc 1.0.1, `3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9`; geofunc 1.0.2's runtime, `1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7`, and geofunc 1.1.0's, `00494195f4a6a5b4602657416e993ac2aff69ca59de0042f5f141a9c7b03108a`, keep the profile (13.2). `gf-1-bpy52`: geofunc 1.1.0's runtime |
+| package | `geofunc 1.0.1` (the reference runtime of `gf-1`); `geofunc 1.0.2`; `geofunc 1.1.0` (both profiles) |
 
-Operation versions profile `gf-1` names: `fillet` v1, `bevel` v0, `chamfer` v1, `gn` gen-deep, `sweep` v1, `solid` v1, `loft` v1, `shell` v2, `hole` v2, `lathe` v1; every other word runs `v0` when it has that version, else its first version.
+Operation versions profile `gf-1` names: `fillet` v1, `bevel` v0, `chamfer` v1, `gn` gen-deep, `sweep` v1, `solid` v1, `loft` v1, `shell` v2, `hole` v2, `lathe` v1; every other word runs `v0` when it has that version, else its first version. Profile `gf-1-bpy52` names the same operation versions; it executes them on Blender 5.2.6 (section 15.2).
 
 A word's *operation version* (`v0`, `v1`, `v2`) is chosen by the profile, never by the text. Profile names are
 permanent: a release that changes how any word builds its geometry gets a new profile name and a new minor version of
 the specification; a release that changes the runtime's code but no word's geometry keeps the profile and records,
 with its runtime hash, a replay showing that every program of a reference set outside the tolerance class gives the
 same `h_geo` as before, and that the programs of the class stay within the variation the previous runtime shows
-between its own runs (12.3).
+between its own runs (12.3). geofunc 1.1.0 is both: under `gf-1` it changes no word's geometry (its replay against
+1.0.2 is in `CHANGES.json`), and it adds the profile `gf-1-bpy52` -- `gf-1`'s operation versions on another Blender,
+which builds other meshes for a share of programs (`CHANGES.json`: the replay of `gf-1-bpy52` against `gf-1`) --
+hence a new profile name and this new minor version of the specification.
 
 ### 13.2 The reference runtime
 
-The reference runtime of this edition is the runtime payload of geofunc 1.0.1 (`geofunc.runtime_sha256()` =
-`3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9`); the golden file of the conformance suite (14.2)
-holds its results. A later payload's `_runtime/CHANGES.json` records that baseline -- version 1.0.1 and its runtime hash
--- and every change since, each with the replay 13.1 asks for, and `geofunc doctor` checks the payload against it.
-geofunc 1.0.2's runtime (`1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7`) changes the runtime's code
-and no word's geometry: the curve objects of `gf.spiral` and of `gf.lathe` of a curve object are made by geofunc's own
-code (written with reference to the add-on's source; NOTICE 2f) instead of Blender's former "Extra Objects" add-on (8.2,
-8.3). Its replay (change `own-curve-objects`, 7,345 programs, run on a pre-release build that differs from this runtime
-only in comments and docstrings; CHANGES.json) gives the reference runtime's `h_geo` on every program of the set outside
-the tolerance class (5,947). Inside it the results stay within the class's measured variation (12.3), and 15 programs
-that the reference runtime reproduces exactly are shifted on 1.0.2 -- 14 within `tol_equal_tris`, one by 1.9e-6 `d`
-(CHANGES.json). The runtime conforms at R1 against the reference runtime's golden file.
+The reference runtime of `gf-1` is the runtime payload of geofunc 1.0.1 (`geofunc.runtime_sha256()` =
+`3a0ad335031965df7e3e3efd8518e9d745ba41fd66eb4a4418bc2e7af0ec80a9`) on Blender 5.0.1; the conformance suite's golden
+file of `gf-1` (14.2) holds its results. A later payload's `_runtime/CHANGES.json` records that baseline -- version
+1.0.1 and its runtime hash -- and every change since, each with the replay 13.1 asks for, and `geofunc doctor` checks
+the payload against it. geofunc 1.0.2's runtime (`1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7`)
+changes the runtime's code and no word's geometry: the curve objects of `gf.spiral` and of `gf.lathe` of a curve
+object are made by geofunc's own code (written with reference to the add-on's source; NOTICE 2f) instead of Blender's
+former "Extra Objects" add-on (8.2, 8.3). Its replay (change `own-curve-objects`, 7,345 programs, run on a pre-release
+build that differs from that runtime only in comments and docstrings; CHANGES.json) gives the reference runtime's
+`h_geo` on every program of the set outside the tolerance class (5,947). Inside it the results stay within the class's
+measured variation (12.3), and 15 programs that the reference runtime reproduces exactly are shifted on 1.0.2 -- 14
+within `tol_equal_tris`, one by 1.9e-6 `d` (CHANGES.json). The runtime conforms at R1 against the reference runtime's
+golden file. geofunc 1.1.0's runtime (`00494195f4a6a5b4602657416e993ac2aff69ca59de0042f5f141a9c7b03108a`) keeps `gf-1`
+likewise on Blender 5.0.1 -- every part of it that adapts to Blender 5.2 is taken on Blender 5.2 only, so on Blender
+5.0.1 the code that runs is 1.0.2's -- and is the reference runtime of `gf-1-bpy52` on Blender 5.2.6 as the `bpy`
+module, whose results the golden file of `gf-1-bpy52` holds.
 
 ### 13.3 Compatibility
 
 Under the profile `gf-1`, every conforming program outside the tolerance class gives the same `h_geo` on every later
-runtime that keeps the profile (13.1); a program of the class gives a result within the class's variation (12.3). A
-change a program can observe comes with a new version of geofunc and is listed in its change log.
+runtime that keeps the profile (13.1); a program of the class gives a result within the class's variation (12.3); so
+does every program under `gf-1-bpy52` from this edition on. The two profiles are different profiles: a result records
+the one it was made under (the status record's `gf_profile`), and the replay in `CHANGES.json` says which programs keep
+their `h_geo` from one to the other. A change a program can observe comes with a new version of geofunc and is listed
+in its change log.
 
 ## 14. Conformance
 
@@ -1423,17 +1457,18 @@ The conformance suite (`tests/conformance/`) holds:
   plus the edge semantics of this document (placement, anchors, position lists, empty values, booleans, holes,
   labels, refusals, errors, the namespace, seeds, the process state, confinement, the status record, the equivalent
   texts of 12.5), each with analytic expectations where this document fixes the result;
-* **a golden file** -- per case the reference result of the reference runtime (13.2): success or failure kind,
-  `h_geo`, GLB vertex count, and for the tolerance class the reference mesh.
+* **a golden file per profile** -- per case the reference result of the reference runtime (13.2) under that profile
+  (`golden/blender-5.0.1.json`: `gf-1`; `golden/blender-5.2.6.json`: `gf-1-bpy52`): success or failure kind, `h_geo`,
+  GLB vertex count, and for the tolerance class the reference mesh.
 
 Tiers: `core` (the language: required), `reserved` (names and keywords of Appendix A.2: informative), `informative`
 (the reference runtime's behaviour where this document leaves it open).
 
 A runtime conforms at level
 
-* **R1 (language)** when every `core` case passes: its expectations hold and its result equals the golden record
-  (`h_geo` and GLB vertex count, or `tol_equal_tris` for the tolerance class; for a failure, the same failure
-  kind);
+* **R1 (language)** under a profile when every `core` case passes: its expectations hold and its result equals that
+  profile's golden record (`h_geo` and GLB vertex count, or `tol_equal_tris` for the tolerance class; for a failure,
+  the same failure kind);
 * **R2 (hardened)** when it is R1 and every confinement case passes in its default configuration.
 
 ### 14.3 Equality levels
@@ -1452,15 +1487,92 @@ of the conformance suite (12.3). `tol_equal`, and
 any looser relation a tool may use (a surface-distance or Chamfer bound), is a relation between program texts, never a
 conformance level of a runtime.
 
-## 15. The normative Blender
+## 15. The normative Blenders
 
-The normative Blender is **Blender 5.0.1** (the official build of 2025-12-16, build hash `a3db93c5b259`; its Python is
-CPython 3.11.13 with NumPy 1.26.4). A runtime MUST refuse any other version. The geometry of a word is defined by that
-build; a later Blender may change node algorithms, operator defaults or float rounding, so a runtime on another
-Blender is a different runtime and conforms only after the whole conformance suite and a full replay of a reference
-set give the same digests. The in-process `bpy` module of PyPI (`bpy==5.0.1`, CPython 3.11) is a different build of
-the same version; it is not a normative runtime until it passes the same replay.
+Each profile names one normative Blender, and a runtime that executes a profile MUST refuse any other Blender version
+for it. The geometry of a word is defined by that build; a later Blender may change node algorithms, operator defaults
+or float rounding, so a runtime on another Blender is a different runtime and conforms only after the whole
+conformance suite and a full replay of a reference set give the same digests -- or it is another profile.
 
+### 15.1 `gf-1`: Blender 5.0.1
+
+The normative Blender of `gf-1` is **Blender 5.0.1** (the official build of 2025-12-16, build hash `a3db93c5b259`; its
+Python is CPython 3.11.13 with NumPy 1.26.4). The in-process `bpy` module of PyPI (`bpy==5.0.1`, CPython 3.11) is a
+different build of the same version; it is not a normative runtime of `gf-1`.
+
+### 15.2 `gf-1-bpy52`: Blender 5.2.6 as the `bpy` module
+
+The normative Blender of `gf-1-bpy52` is **Blender 5.2.6 as the `bpy` module**: PyPI's `bpy==5.2.6` (build hash
+`7ff2de0bb2c1`, branch `blender-v5.2-release`), imported by CPython 3.13.18 (python-build-standalone 20261211) with
+NumPy 2.5.5 and TBB's scalable allocator preloaded (the malloc proxy of PyPI's `tbb==2023.2.0`) -- the environment
+`geofunc setup` installs, every wheel from a hash-locked list. The reference runtime accepts a runtime directory only
+when `geofunc setup` made it (its stamp and its record of this lock), its `bpy`, NumPy and `tbb` are at the lock's
+versions, and its Python reports that Blender, a CPython 3.13, that NumPy and the allocator (`geofunc doctor` warns
+about any other distribution in it); never a Blender binary. When no runtime of `geofunc setup` is found, it accepts on
+the same terms the environment it runs in, where `pip install "geofunc[bpy]"` puts the lock's `bpy`, NumPy and `tbb`.
+
+The module has no command line; the reference runtime starts it through `_runtime/bpy_blender.py`, which keeps the
+meaning of the binary's options (4.1): it binds the process to one CPU before Blender starts, so that Blender's task
+scheduler runs one thread (a thread pool the module starts with as many threads as the machine has CPUs does no
+geometry work: measured), preloads the allocator and sets `PYTHONHASHSEED=0` (one exec of itself when they are not in
+place: the module's own allocator is the C library's, whose addresses -- which order the loops of 12.3 -- shift with
+everything allocated before, even the length of the output path), and runs the runner as `--python` does. The
+tolerance class (12.3) is the same; its variants follow the runtime's installation directory instead of the output
+path. Blender's own thread count in the module stays the machine's online CPU count (the module takes no `-t`, and a
+cpuset does not change that count); the golden records of `gf-1-bpy52` (14.2) were checked on machines with 32, 64 and
+112 online CPUs, each worker bound to one CPU, and are the same on all three but for the tolerance class.
+
+**The nodes Blender 5.2 changed.** Between Blender 5.0.1 and 5.2.6, 22 node types of the bindings' set changed and one
+was removed (their properties, sockets and defaults, compared node by node; no modifier the runtime makes changed and
+no bmesh operator was removed). Under `gf-1-bpy52` the runtime keeps GeoFunc 1.0's meaning:
+
+| node | Blender 5.2.6 | the runtime |
+|---|---|---|
+| List (`GeometryNodeList`) | removed | `gf.gn.geo.make_list` refuses (`NotImplementedError`) |
+| Get List Item | `data_type` replaced by `socket_type` / `structure_type` | `gf.gn.geo.list_get_item` refuses likewise |
+| Compare | builds only the sockets of its data type and mode (one `A`, one `B`) | finds `A` / `B` by data type; an integer comparison's former, unused `Epsilon` is absorbed |
+| Mix | float `Factor` default 1.0 | 0.5, 5.0.1's, when a binding leaves it unset |
+| Switch, Index Switch | default type `FLOAT` | `GEOMETRY`, 5.0.1's, when unset (the bindings resolve the type from their inputs) |
+| String to Curves | its properties became menu and font sockets (`pivot_mode` the socket `Pivot Point`); pivot default `Midpoint`; a `Word` output | the binding's values written to the sockets, `pivot_mode` to `Pivot Point`; pivot `Bottom Left`, 5.0.1's, when unset |
+| Vector | new property `vector_dimensions` (default 3) | 3 |
+| Realize Instances | new property `realize_to_point_domain` (default off) | off |
+| Random Value | builds the sockets of its data type only (`Probability` for `BOOLEAN` only) | the bindings name the sockets of their data type: unchanged |
+| Rotate Euler | `Axis` / `Angle` only in `AXIS_ANGLE` mode | unchanged (a value bound to a socket the mode does not have is absorbed, as for a disabled one) |
+| Fill Curve, Subdivision Surface, Capture Attribute, Find in String | new inputs `Fill Rule` (even-odd), `Quality` (3), `Selection` (true), `Mode` (from start) | left at their defaults, which are 5.0.1's behaviour (measured for the first two) |
+| String to Value, Value to String | new inputs `Base` (10), `Padding` (0) | left at their defaults: 5.0.1's decimal text |
+| UV Unwrap, UV Pack Islands | new inputs `Iterations` (10), `No Flip` (off); `Bottom Left` / `Top Right` (the unit square) | left at their defaults: 5.0.1's behaviour |
+| Set Grid Background | new input `Update Inactive` (off) | left at its default |
+| Camera Info | `Sensor` / `Shift` outputs written as 2-D vectors | -- (no word reads a camera) |
+| Curve Handle Type Selection, Set Handle Type | the handle-mode set listed in another order | -- (the same set) |
+
+The 15 node types outside the generated tables (group input and output, frame, reroute, the closure and bundle nodes,
+and four shader-tree nodes) did not change. Every modifier the runtime makes is written with 5.0.1's defaults as before
+(section 11), and no legacy texture kind changed. The UV sphere's canonical element order (4.2) is kept through 5.2's
+operator functions. Of the Blender operators the runtime calls, Blender 5.2.6 removed none, and two gained an option:
+the glTF exporter's meshopt compression, off by default (the files are written as before), and
+`object.transform_apply`'s `corrective_flip_normals`, on by default: applying a negative scale reverses the faces'
+winding, which Blender 5.0.1 left as it was. Under `gf-1-bpy52` the runtime calls the operator with the option off
+unless a call names it, so a route that applies a negative scale -- the MeshCoder routes apply the scale a program
+gives them -- keeps 5.0.1's orientation (a program in the permissive namespace that names the option gets it).
+
+**What else a program sees.** Programs are Python text run by the runtime's interpreter, so under `gf-1-bpy52`:
+
+* Python is CPython 3.13 instead of 3.11: a comprehension nested in another comprehension whose iterable is a
+  comprehension binding a name the outer body also reads raises `UnboundLocalError` (CPython 3.12's inlined
+  comprehensions, PEP 709); error texts in `status["error"]` follow 3.13.
+* NumPy is 2.5.5 instead of 1.26.4: NumPy 1 names that NumPy 2 removed (`np.float_`, `np.Inf`, `np.NaN`,
+  `np.product`, ...) raise `AttributeError`; Python scalars promote by NEP 50; `copy=False` means never copy.
+* `hash()` of `str` / `bytes` is fixed (`PYTHONHASHSEED=0`); 4.4 still forbids depending on it.
+* The process is bound to one CPU, and its environment holds the variables of 4.1.
+
+Blender 5.2.6 also rounds some floats otherwise (a whole turn off 7.2's exact route, `rotation=(2 * math.pi, 0, 0)`,
+leaves a box's corners where they are, which Blender 5.0.1 moved by about 4e-7: conformance case `eq.qt_whole_turn`)
+and splits some faces into other triangles, and its Exact boolean differs on coincident or tangent operands -- in
+the result's faces, and for some programs only in the orientation it gives a part of them: the same triangles, some
+the other way round (in 10 of 20 sampled programs of this kind the first statement whose result differs is such a
+boolean, its operands overlapping, touching or open and the same under both Blenders; the others were not located;
+no option of the node or modifier changed); `CHANGES.json` records, for the training corpus, which programs keep their
+`h_geo` from `gf-1` and which change, fail or run.
 ---
 
 ## Appendix A. Tables

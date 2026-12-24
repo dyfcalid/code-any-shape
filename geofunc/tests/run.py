@@ -4,8 +4,10 @@
     python tests/run.py [-k PATTERN] [--src | --installed]
 
 unittest: the suite needs nothing beyond the standard library.  The tests that execute programs
-need a Blender 5.0.1 binary, named by the environment variable GEOFUNC_BLENDER; without it they
-are skipped, with a message.
+run on one runtime: by default a Blender 5.0.1 binary, named by the environment variable GEOFUNC_BLENDER
+(profile gf-1); with GEOFUNC_RUNTIME=bpy the bpy runtime of `geofunc setup` (GEOFUNC_BPY_HOME, else its
+default place) or, without one, of geofunc[bpy] in the environment the suite runs in (profile gf-1-bpy52).  Without
+one they are skipped, with a message.
 
 Which geofunc is tested: the installed one when there is one, else the source tree beside the
 tests (../src).  ``--src`` / ``--installed`` force one; the first line printed says which.
@@ -37,8 +39,9 @@ def select(mode):
     if mode == "installed" and os.path.realpath(where).startswith(os.path.realpath(SRC) + os.sep):
         raise SystemExit(f"--installed: geofunc resolves to the source tree ({where})")
     print(f"testing geofunc {geofunc.__version__} ({mode}) at {where}", flush=True)
-    print(f"python {sys.version.split()[0]}; GEOFUNC_BLENDER = {os.environ.get('GEOFUNC_BLENDER') or '(unset)'}",
-          flush=True)
+    print(f"python {sys.version.split()[0]}; GEOFUNC_RUNTIME = {os.environ.get('GEOFUNC_RUNTIME') or '(unset: binary)'}; "
+          f"GEOFUNC_BLENDER = {os.environ.get('GEOFUNC_BLENDER') or '(unset)'}; "
+          f"GEOFUNC_BPY_HOME = {os.environ.get('GEOFUNC_BPY_HOME') or '(unset)'}", flush=True)
 
 
 if __name__ == "__main__":

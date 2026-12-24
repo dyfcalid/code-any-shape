@@ -2,10 +2,13 @@
 name = "geofunc"
 dynamic = ["version"]
 authors = [{name = "Zehan Zheng"}]
-description = "GeoFunc: a functional geometry language. Short Python programs over `gf` that build a mesh, executed in Blender 5.0.1."
+description = "GeoFunc: a functional geometry language. Short Python programs over `gf` that build a mesh, executed in Blender 5.0.1 (or, optionally, in Blender 5.2.6 as the bpy module: the extra `geofunc[bpy]` or `geofunc setup`)."
 readme = "README.md"
-# The host side (launcher, sandbox, command line) is standard library only and runs on any
-# Python from 3.11.  The runtime itself runs inside Blender 5.0.1, on Blender's own Python 3.11.
+# The host side (launcher, sandbox, command line, `geofunc setup`) is standard library only and runs on any
+# Python from 3.11.  The runtime itself runs inside Blender 5.0.1, on Blender's own Python 3.11, or (the optional
+# bpy runtime) in Blender 5.2.6 as the bpy module: in the private CPython 3.13 that `geofunc setup` installs (bpy,
+# numpy and tbb downloaded there from a hash lock), or in geofunc's own environment, where the extra `bpy` puts them
+# (the lock's three pins, exec/bpylock.py; CPython 3.13 on Linux x86-64 only: elsewhere the extra installs nothing).
 requires-python = ">=3.11"
 dependencies = []
 # The licence expression covers every file of the distribution: geofunc's own code and data,
@@ -22,7 +25,15 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+
+[project.optional-dependencies]
+bpy = [
+    "bpy==5.2.6; python_version == '3.13' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "numpy==2.5.5; python_version == '3.13' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "tbb==2023.2.0; python_version == '3.13' and sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 [project.urls]

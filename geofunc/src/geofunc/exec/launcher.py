@@ -10,7 +10,11 @@ A worker is one Blender process:
     <blender> -b --factory-startup -t 1 --python <runtime>/geofunc_run.py --
         --list .../work.json --status .../status.jsonl --claims .../claims --max-per-run 150
 
-started with a cleared environment (HOME, PATH, USER, TMPDIR, one OpenMP / BLAS thread).  A worker takes the next
+started with a cleared environment (HOME, PATH, USER, TMPDIR, one OpenMP / BLAS thread).  <blender> is the runtime
+(exec/runtimes.py): the Blender 5.0.1 binary by default (profile gf-1), or -- ``runtime="bpy"`` -- the bpy runtime's
+Python started through the payload's bpy_blender.py (``<python> -s -B <runtime>/bpy_blender.py``, profile gf-1-bpy52),
+whose workers also get ``$GEOFUNC_CPU``: the one CPU a worker binds itself to, a different one for every live bpy
+worker of every concurrent call while the caller's CPUs last (_Cpus).  A worker takes the next
 unclaimed program of its list (it claims an id by creating the file ``claims/<id>``), appends a start line and then a
 result line to its status file and exits after `per_worker` programs (150).
 
@@ -34,11 +38,11 @@ It never follows a link a program planted in the output directory (exec/safeio.p
 GLB is a regular file with one link below the output directory.
 
 Output directory of ``run_many``: ``code/`` (the program files), ``status.jsonl`` (append-only), ``work.json``,
-``items.json`` (what every id was run from), ``runtime.json`` (the stamp: runtime hash, Blender, geofunc version,
-sandbox, schedule), ``worker.log``, ``worker_events.jsonl``, and the workers' scratch (``cwd/``, ``.exec_cwd/``;
-isolate: ``items/`` while programs run).  A second call with the same directory runs only the programs that have no
-result yet; it refuses a directory written by another runtime hash, program namespace or schedule, or an id whose
-program text or seed changed since its result was written.
+``items.json`` (what every id was run from), ``runtime.json`` (the stamp: runtime hash, runtime and profile, Blender,
+geofunc version, sandbox, schedule), ``worker.log``, ``worker_events.jsonl``, and the workers' scratch (``cwd/``,
+``.exec_cwd/``; isolate: ``items/`` while programs run).  A second call with the same directory runs only the programs
+that have no result yet; it refuses a directory written by another runtime hash, profile, program namespace or
+schedule, or an id whose program text or seed changed since its result was written.
 
 The program namespace: ``strict=True`` (the default) gives a program the language's names only
 (``gf math np random itertools mathutils Vector Matrix Euler bmesh``); ``strict=False`` (permissive) every name the
@@ -64,11 +68,14 @@ from pathlib import Path
 
 from .. import payload
 from . import blender as _blender
+from . import runtimes as _runtimes
 from . import safeio as _io
 from . import sandbox as _sandbox
 from .program import export_text, read_program, resolve_seed, work_id
 
 THREADS = 1                 # Blender -t 1: element order and float-level results depend on the thread count
+CPU_ENV = "GEOFUNC_CPU"     # the CPU a bpy worker binds itself to (the payload's bpy_blender.py)
+CPU_LOCKS = "geofunc-cpus"  # below /dev/shm (else the temporary directory): one lock file per CPU (_Cpus)
 MAX_PER_RUN = 150           # programs per worker process
 FSIZE_GB = 8                # the largest file a program may write
 STAMP = "runtime.json"
@@ -93,13 +100,15 @@ class WorkerError(RuntimeError):
 # ============================================================================== command and environment
 def worker_cmd(blender, runner, list_path, status_path, claims, max_per_run=MAX_PER_RUN, namespace="strict",
                extra_objects=None, mode="exec") -> list:
-    """The Blender command of one worker (before the sandbox launcher).  ``extra_objects`` is accepted and ignored
-    (geofunc 1.0.1: the curve add-on's directory)."""
+    """The Blender command of one worker (before the sandbox launcher).  `blender`: the Blender binary (a path, as in
+    geofunc 1.0.2) or a runtime (exec/runtimes.Runtime: the bpy runtime starts through the payload's bpy_blender.py).
+    ``extra_objects`` is accepted and ignored (geofunc 1.0.1: the curve add-on's directory)."""
     if namespace not in NAMESPACES:
         raise ValueError(f"program namespace {namespace!r}: one of {NAMESPACES}")
     if mode not in MODES:
         raise ValueError(f"worker mode {mode!r}: one of {MODES}")
-    cmd = [str(blender), "-b", "--factory-startup", "-t", str(THREADS), "--python", str(runner), "--",
+    head = blender.command() if isinstance(blender, _runtimes.Runtime) else [str(blender)]
+    cmd = head + ["-b", "--factory-startup", "-t", str(THREADS), "--python", str(runner), "--",
            "--list", str(list_path), "--status", str(status_path), "--claims", str(claims),
            "--max-per-run", str(max_per_run), "--namespace", namespace]
     if mode != "exec":
@@ -148,23 +157,102 @@ def _policy():
 
 def stamp(blender, *, sandbox=True, per_worker=MAX_PER_RUN, namespace="strict", extra=None, isolate=False,
           reads="restrict", mode="exec") -> dict:
-    """What runs: written to out_dir/runtime.json by every run_many call.  ``extra`` is accepted and ignored
-    (geofunc 1.0.1: the curve add-on found by geofunc.extra.find)."""
-    from .. import __version__, LANGUAGE, PROFILE
+    """What runs: written to out_dir/runtime.json by every run_many call.  `blender`: the Blender binary (a path:
+    the default runtime) or a runtime (exec/runtimes.Runtime) -- its ``runtime`` and ``profile`` (gf-1 for the binary,
+    gf-1-bpy52 for the bpy runtime, with its Python, numpy, allocator, directory and lock).  ``extra`` is accepted and
+    ignored (geofunc 1.0.1: the curve add-on found by geofunc.extra.find)."""
+    from .. import __version__, LANGUAGE
     man = payload.manifest()
-    info = _blender.probe(blender)
+    rt = blender if isinstance(blender, _runtimes.Runtime) else \
+        _runtimes.Runtime("binary", os.fspath(blender), "argument", _blender.probe(blender))
     sb = {"launcher": bool(sandbox), "landlock_abi": _sandbox.landlock_abi()}
     if sandbox:
         sb.update(reads="allow-list" if reads == "restrict" else "all",
                   seccomp=(f"{_policy()}:{SECCOMP_MODE}" if SECCOMP_MODE != "errno" else _policy()),
                   dev="device files")
-    return {"geofunc": __version__, "language": LANGUAGE, "profile": PROFILE,
-            "runtime_sha256": man["runtime_sha256"], "package_sha256": man["package_sha256"],
-            "runtime_tag": payload.tag(man), "registry_version": man.get("registry_version"),
-            "worker": payload.RUNNER, "threads": THREADS, "per_worker": 1 if isolate else per_worker,
-            "isolate": bool(isolate), "namespace": namespace, "mode": mode,
-            "blender": info.get("version_line"), "blender_bin": info.get("realpath"),
-            "blender_build": info.get("build"), "sandbox": sb}
+    out = {"geofunc": __version__, "language": LANGUAGE, "profile": rt.profile,
+           "runtime_sha256": man["runtime_sha256"], "package_sha256": man["package_sha256"],
+           "runtime_tag": payload.tag(man, profile=rt.profile), "registry_version": man.get("registry_version"),
+           "worker": payload.RUNNER, "threads": THREADS, "per_worker": 1 if isolate else per_worker,
+           "isolate": bool(isolate), "namespace": namespace, "mode": mode}
+    out.update(rt.stamp())
+    out["sandbox"] = sb
+    return out
+
+
+class _Cpus:
+    """One CPU for every live worker of the bpy runtime, spread over the caller's CPUs across every concurrent call:
+    run() / run_many() calls in threads of this process and in other processes of this user on this machine.  A worker
+    takes the first of the caller's CPUs that no live bpy worker of this process holds and whose lock
+    file no other process holds (an flock taken without waiting and kept by this process while the worker lives:
+    released by the kernel if this process dies); when every CPU is taken, the one this process uses least.  The worker
+    binds itself to its CPU before Blender starts (bpy_blender.py, $GEOFUNC_CPU): one CPU keeps Blender's task scheduler
+    at one thread.  Workers of the binary runtime are not bound (Blender's -t 1, as in geofunc 1.0.2)."""
+
+    def __init__(self):
+        self._mu = threading.Lock()
+        self._use = collections.Counter()
+        self._dir = None
+
+    def _lock_dir(self):
+        """the per-user directory of the lock files (None: no cross-process spreading here)"""
+        if self._dir is None:
+            self._dir = ""
+            for base in ("/dev/shm", tempfile.gettempdir()):
+                d = os.path.join(base, f"{CPU_LOCKS}-{os.getuid()}")
+                try:
+                    os.makedirs(d, mode=0o700, exist_ok=True)
+                    st = os.lstat(d)
+                    import stat as _st
+                    if _st.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and not st.st_mode & 0o077:
+                        self._dir = d
+                        break
+                except OSError:
+                    continue
+        return self._dir or None
+
+    def _flock(self, cpu):
+        d = self._lock_dir()
+        if d is None:
+            return None
+        try:
+            import fcntl
+            fd = os.open(os.path.join(d, f"cpu{cpu}.lock"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        except (ImportError, OSError):
+            return None
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except OSError:
+            os.close(fd)
+            return None
+
+    def take(self, cpus):
+        """-> (cpu, lock fd or None) for a new worker; release() gives it back"""
+        with self._mu:
+            for c in cpus:
+                if not self._use[c]:
+                    fd = self._flock(c)
+                    if fd is not None:
+                        self._use[c] += 1
+                        return c, fd
+            c = min(cpus, key=lambda x: (self._use[x], x))
+            self._use[c] += 1
+            return c, None
+
+    def release(self, cpu, fd):
+        with self._mu:
+            self._use[cpu] -= 1
+            if self._use[cpu] <= 0:
+                del self._use[cpu]
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+
+
+_CPUS = _Cpus()
 
 
 # ======================================================================================== status file
@@ -265,12 +353,19 @@ def _new_lines(path, pos):
 
 
 # ================================================================================ the pooled scheduler
-def _run_dynamic(ids, out_dir, status, popen, nworkers, timeout, idle_limit, log):
+def _tagged(rec, profile):
+    """a status line the launcher writes, with the run's profile when it is the bpy runtime's (``gf_profile``)"""
+    if profile and "ok" in rec:
+        rec.setdefault("gf_profile", profile)
+    return rec
+
+
+def _run_dynamic(ids, out_dir, status, popen, nworkers, timeout, idle_limit, log, profile=None):
     claims = out_dir / "claims"
     started0, final0 = read_status(status)
     finished = set(final0) & ids
     for sid in sorted((started0 & ids) - finished):      # a previous run's started-but-unfinished ids: worker gone
-        _io.append_line(status, json.dumps({"id": sid, "ok": False, "error": "blender-crash"}))
+        _io.append_line(status, json.dumps(_tagged({"id": sid, "ok": False, "error": "blender-crash"}, profile)))
         finished.add(sid)
     _io.fresh_dir(claims)
     workers, dying, running = {}, [], {}  # pid -> Popen; killed Popens to reap; id -> (worker pid, start time)
@@ -323,7 +418,7 @@ def _run_dynamic(ids, out_dir, status, popen, nworkers, timeout, idle_limit, log
         return sid if sid in workers else pid
 
     def record(sid, error):
-        _io.append_line(status, json.dumps({"id": sid, "ok": False, "error": error}))
+        _io.append_line(status, json.dumps(_tagged({"id": sid, "ok": False, "error": error}, profile)))
         finished.add(sid)
         running.pop(sid, None)
 
@@ -503,13 +598,13 @@ class _Item:
         self.t_start = self.start_rec = self.result = self.t_result = None
 
 
-def _run_isolated(work, out_dir, status, popen_item, nworkers, timeout, idle_limit, log):
+def _run_isolated(work, out_dir, status, popen_item, nworkers, timeout, idle_limit, log, profile=None):
     """isolate=True: every program in a Blender process and a directory of its own (module doc).  -> resets"""
     ids = {w["wid"] for w in work}
     started0, final0 = read_status(status)
     finished = set(final0) & ids
     for sid in sorted((started0 & ids) - finished):      # a previous run's started-but-unfinished ids: worker gone
-        _io.append_line(status, json.dumps({"id": sid, "ok": False, "error": "blender-crash"}))
+        _io.append_line(status, json.dumps(_tagged({"id": sid, "ok": False, "error": "blender-crash"}, profile)))
         finished.add(sid)
     _io.real_dirs(out_dir, out_dir / ITEMS)
     queue = collections.deque(w for w in work if w["wid"] not in finished)
@@ -541,7 +636,7 @@ def _run_isolated(work, out_dir, status, popen_item, nworkers, timeout, idle_lim
         """the program's record (the worker's own line, or the driver's verdict): its GLB moved to the caller's path,
         the lines appended to the call's status file, the directory removed"""
         nonlocal in_a_row
-        rec = dict(rec, id=it.w["wid"])
+        rec = _tagged(dict(rec, id=it.w["wid"]), profile)
         if rec.get("ok"):
             why = _io.regular_file(it.glb, it.dir)
             if why is None:
@@ -714,6 +809,11 @@ def _check_resume(out_dir, st, work):
         if old_rt != st["runtime_sha256"]:
             raise ValueError(f"run_many: {out_dir} holds results of runtime {str(old_rt)[:16]} ({STAMP}); this "
                              f"is runtime {st['runtime_sha256'][:16]} -- use another output directory")
+        # the profile: results of the Blender 5.0.1 binary (gf-1) and of the bpy runtime (gf-1-bpy52) are not mixed
+        old_prof = old.get("profile", "gf-1") if isinstance(old, dict) else None
+        if old_prof != st["profile"]:
+            raise ValueError(f"run_many: {out_dir} holds results of profile {old_prof!r}; this call runs profile "
+                             f"{st['profile']!r} -- use another output directory")
         # the program namespace decides results too
         old_ns = old.get("namespace", "permissive") if isinstance(old, dict) else None
         if old_ns != st["namespace"]:
@@ -749,9 +849,11 @@ def _write_json(path, obj):
 
 
 def _read_paths(exe, read_paths):
-    """the directories a worker reads beyond its own (sandbox.read_allowlist adds the system's): Blender's install, the
-    runtime payload, the caller's read_paths and $GEOFUNC_READ_PATHS"""
-    out = [os.path.dirname(os.path.realpath(exe)), os.path.realpath(payload.root())]
+    """the directories a worker reads beyond its own (sandbox.read_allowlist adds the system's): Blender's install (the
+    binary's directory; for the bpy runtime -- `exe` a runtimes.Runtime -- the runtime's directory and its Python's
+    prefixes: bpyrt.read_dirs), the runtime payload, the caller's read_paths and $GEOFUNC_READ_PATHS"""
+    dirs = exe.read_dirs() if isinstance(exe, _runtimes.Runtime) else [os.path.dirname(os.path.realpath(exe))]
+    out = dirs + [os.path.realpath(payload.root())]
     extra = list(read_paths or ()) + [p for p in os.environ.get(READ_PATHS_ENV, "").split(os.pathsep) if p]
     out += [os.path.realpath(os.fspath(p)) for p in extra]
     seen, keep = set(), []
@@ -765,7 +867,7 @@ def _read_paths(exe, read_paths):
 # ============================================================================================= the API
 def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None, sandbox=True, log=None,
              per_worker=None, idle_limit=None, strict=True, extra_objects=None, isolate=False, allow_reads=False,
-             read_paths=None, mode="exec") -> dict:
+             read_paths=None, mode="exec", runtime=None, bpy_home=None) -> dict:
     """Run every item's program -> its GLB in sandboxed Blender workers; -> ``{id: status record}``.
 
     items     ``[{"id", "code" or "text", "glb", "seed_key" or "seed"}]``: ``code`` is a program file,
@@ -777,7 +879,13 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     workers   Blender processes at a time.
     timeout   seconds one program may run.
     mem_gb    memory cap of a worker (RLIMIT_DATA).
-    blender   the Blender 5.0.1 binary (default: ``$GEOFUNC_BLENDER``, then ``blender`` on PATH).
+    blender   the Blender 5.0.1 binary (default: ``$GEOFUNC_BLENDER``, then ``blender`` on PATH): the default runtime.
+    runtime   ``"binary"`` (the Blender 5.0.1 binary, profile gf-1: the default) or ``"bpy"`` (Blender 5.2.6 as the
+              bpy module, profile gf-1-bpy52, installed by ``geofunc setup`` or ``pip install "geofunc[bpy]"``);
+              default ``$GEOFUNC_RUNTIME``, else ``"binary"`` (exec/runtimes.py).
+    bpy_home  the bpy runtime's directory (default ``$GEOFUNC_BPY_HOME``, then where ``geofunc setup`` installs when it
+              exists, then the environment geofunc runs in when it holds bpy: exec/bpyrt.py); with runtime="bpy"
+              only, as blender= goes with the binary only.
     sandbox   True: the launcher's Landlock confinement (writes and reads) and seccomp filter (an error where the
               platform has neither).  False: no confinement -- a warning; only for programs you trust on a platform
               without Landlock.
@@ -800,7 +908,9 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
               and scoring never use it.
 
     A status record: ``id``, ``ok``; for a program that ran ``dt`` (seconds), ``threads``,
-    ``gf_profile``, ``gf_rt`` (runtime statistics and events), ``gf_deg`` (the events by class), ``n_faces``,
+    ``gf_profile`` (gf-1, or gf-1-bpy52 on the bpy runtime, whose records also carry ``gf_bpy``: the worker's CPU, its
+    allocator, the UV-sphere order shim and transform_apply's orientation pin), ``gf_rt`` (runtime statistics and
+    events), ``gf_deg`` (the events by class), ``n_faces``,
     ``export``, ``gf_namespace``, ``gf_seccomp``, ``seed_literal``; when ok ``n_verts``, ``n_objects`` and ``glb``; when
     not ``error`` (and ``note`` for a refusal of the language, ``traceback`` for an exception); ``reset_retries`` when
     the program ran again in a fresh worker because a reset before it failed; ``gf_audit`` in mode audit.
@@ -815,7 +925,7 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     namespace = "strict" if strict else "permissive"
     if mode not in MODES:
         raise ValueError(f"run_many: mode {mode!r}: one of {MODES}")
-    exe = _blender.find_blender(blender)
+    exe = _runtimes.select(runtime, blender, bpy_home)
     out_dir = Path(out_dir).resolve()
     abi = _sandbox.landlock_abi()
     if sandbox and abi <= 0:
@@ -867,10 +977,27 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     p_write = [out_dir / "claims", out_dir / SCRATCH, status, out_dir / WORKER_EVENTS] + glb_dirs
     p_read = [out_dir / "code", work_json, status, out_dir / SCRATCH] + rd
 
+    # the bpy runtime: every live worker gets one of the caller's CPUs, spread over every concurrent call (_Cpus)
+    cpus = sorted(os.sched_getaffinity(0)) if exe.kind == "bpy" and hasattr(os, "sched_getaffinity") else []
+    held = {}                             # live bpy worker (pid) -> (its CPU, the lock that holds it)
+
     def spawn(cmd, cwd):
         live[:] = [q for q in live if q.poll() is None]
-        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT, cwd=str(cwd),
-                             env=wenv, start_new_session=True)
+        for pid in [pid for pid in held if pid not in {q.pid for q in live}]:
+            _CPUS.release(*held.pop(pid))
+        env, cpu = wenv, None
+        if cpus:
+            cpu = _CPUS.take(cpus)
+            env = dict(wenv, **{CPU_ENV: str(cpu[0])})
+        try:
+            p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT, cwd=str(cwd),
+                                 env=env, start_new_session=True)
+        except BaseException:
+            if cpu is not None:
+                _CPUS.release(*cpu)
+            raise
+        if cpu is not None:
+            held[p.pid] = cpu
         live.append(p)
         return p
 
@@ -889,12 +1016,16 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
 
     saved = _trap_signals()
     resets = {}
+    # the lines the launcher writes itself (a crash, a hang) name the bpy runtime's profile; the binary's stay 1.0.2's
+    line_profile = exe.profile if exe.kind == "bpy" else None
     try:
         if work:
             if isolate:
-                resets = _run_isolated(work, out_dir, status, popen_item, workers, timeout, idle_limit, log)
+                resets = _run_isolated(work, out_dir, status, popen_item, workers, timeout, idle_limit, log,
+                                       profile=line_profile)
             else:
-                resets = _run_dynamic(ids, out_dir, status, popen, workers, timeout, idle_limit, log)
+                resets = _run_dynamic(ids, out_dir, status, popen, workers, timeout, idle_limit, log,
+                                      profile=line_profile)
     finally:
         # no worker outlives this call: an exception, Ctrl-C or SIGTERM / SIGHUP lands here with workers
         # still running; kill their process groups (the launcher execs Blender: one group each)
@@ -903,6 +1034,8 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
             _kill(p)
         if left:
             log(f"exec: killed {len(left)} worker(s) still running when the driver stopped")
+        for pid in list(held):
+            _CPUS.release(*held.pop(pid))
         _restore_signals(saved)
         os.close(logf)
     final = read_status(status)[1]
@@ -910,6 +1043,8 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
     for w in work:
         rec = dict(final.get(w["wid"]) or {"ok": False, "error": "no result"})
         rec["id"] = w["uid"]
+        if exe.kind == "bpy":                     # a record the launcher wrote (a crash, a hang) names the profile too
+            rec.setdefault("gf_profile", exe.profile)
         if rec.get("ok"):
             why = _io.regular_file(w["glb"], out_dir)      # a result counts only as a regular file of its own
             if why is None:
@@ -923,7 +1058,7 @@ def run_many(items, out_dir, *, workers=8, timeout=600, mem_gb=16, blender=None,
 
 
 def run(program, out, *, seed_key=None, seed=None, blender=None, timeout=600, mem_gb=16, sandbox=True, strict=True,
-        extra_objects=None, allow_reads=False, read_paths=None, mode="exec") -> dict:
+        extra_objects=None, allow_reads=False, read_paths=None, mode="exec", runtime=None, bpy_home=None) -> dict:
     """Run one program -> the GLB file `out`; -> its status record (``run_many``: the fields).
 
     program   a program file (``os.PathLike``, or a ``str`` naming an existing file) or the program text.
@@ -934,7 +1069,8 @@ def run(program, out, *, seed_key=None, seed=None, blender=None, timeout=600, me
               the seed key is the program file's stem (``chair_012.py`` -> ``chair_012``) -- a program
               given as text needs one of them.
 
-    strict, extra_objects, allow_reads, read_paths, mode   as for ``run_many`` (extra_objects: ignored).
+    blender, runtime, bpy_home, strict, extra_objects, allow_reads, read_paths, mode   as for ``run_many``
+              (extra_objects: ignored).
 
     The program runs in a Blender process and a directory of its own (``run_many(isolate=True)``) below the
     temporary directory (``$TMPDIR``); only the GLB leaves it.  ``ok`` is true only when the program ran and the GLB is
@@ -957,7 +1093,7 @@ def run(program, out, *, seed_key=None, seed=None, blender=None, timeout=600, me
         res = run_many([{"id": uid, "text": text, "seed": literal, "glb": glb}], work, workers=1,
                        timeout=timeout, mem_gb=mem_gb, blender=blender, sandbox=sandbox, idle_limit=2, strict=strict,
                        isolate=True, allow_reads=allow_reads, read_paths=read_paths,
-                       mode=mode)
+                       mode=mode, runtime=runtime, bpy_home=bpy_home)
         rec = res[uid]
         if rec.get("ok") and _io.regular_file(glb, work) is None and os.path.getsize(glb) > 0:
             shutil.move(glb, out)

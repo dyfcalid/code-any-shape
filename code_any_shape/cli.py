@@ -157,7 +157,8 @@ def main(argv=None):
         p.add_argument("--max-new-tokens", type=int, default=MAX_NEW_TOKENS)
 
     def blender_arg(p, sandbox=True):
-        p.add_argument("--blender", default=None, help="Blender 5.0.1 (default: $GEOFUNC_BLENDER, then PATH)")
+        p.add_argument("--blender", default=None, help="Blender 5.0.1 (default: $GEOFUNC_BLENDER, then PATH; with "
+                                                          "GEOFUNC_RUNTIME=bpy the bpy module instead)")
         if sandbox:
             p.add_argument("--no-sandbox", action="store_true",
                            help="run programs unconfined: only where Linux has no Landlock, and only programs you trust")

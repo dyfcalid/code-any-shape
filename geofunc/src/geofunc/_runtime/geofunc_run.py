@@ -13,7 +13,12 @@ launcher (geofunc/exec/launcher.py).
 
 --mode: exec (the default: execute + export) or audit (exec + the boolean audit after the
 export: tools/exec_worker.py mode audit, geofunc_rt/bool_audit.py; the status line's gf_audit).  The profile stays
-fixed (gf-1).
+fixed (gf-1).  Blender as the bpy module (geofunc 1.1.0's opt-in runtime, started by bpy_blender.py) runs the same
+words on Blender 5.2.6 under the profile gf-1-bpy52: its status lines name it (gf_profile and gf_rt's profile) and
+carry gf_bpy (the worker's CPU, the allocator, the UV-sphere order shim and transform_apply's orientation pin).  The
+runtime's adaptations to Blender 5.2 (geofunc_rt/_core/compat50.py: Compare's sockets by data type, 5.0.1's defaults
+where 5.2 changed them, String to Curves' pivot_mode written to its Pivot Point socket, transform_apply's
+corrective_flip_normals off unless a call names it; gn_rt: the List nodes refused) are taken on Blender 5.2 only.
 
 --namespace: strict (the default) = a program's globals hold the language's names only (registry
 PROGRAM_NAMES: gf math np random itertools mathutils Vector Matrix Euler bmesh); permissive = every name the runtime's
@@ -34,6 +39,7 @@ import sys
 
 PKG = os.path.dirname(os.path.abspath(__file__))
 PROFILE = "gf-1"            # the one profile of the package
+PROFILE_BPY = "gf-1-bpy52"  # what a status line names when Blender runs as the bpy module: gf-1 on Blender 5.2.6
 GN_MENU = "strict"            # the gn binding's menu mode (GF_GN_MENU default of the executor)
 THREADS = "1"                 # OMP / OpenBLAS / MKL threads
 FONTS = "fonts"               # the gf.text font store, relative to PKG (GF_FONT_STORE)
@@ -60,9 +66,37 @@ def blender_root():
     return os.path.dirname(os.path.realpath(bpy.app.binary_path))
 
 
+def module_blender():
+    """True when Blender runs as the bpy module (geofunc 1.1.0's opt-in runtime, started by bpy_blender.py): the
+    binary has a path, the module has none"""
+    import bpy
+    return not bpy.app.binary_path
+
+
+def module_roots():
+    """Blender as the bpy module: the directories its own Python files live in -- the installation of the Python that
+    imports it (its prefix and base prefix: the standard library, bpy and its dependencies)"""
+    return tuple(sorted({os.path.realpath(sys.prefix), os.path.realpath(sys.base_prefix)}))
+
+
+def module_scripts():
+    """Blender as the bpy module: the directory of Blender's own scripts and data (the bpy package)"""
+    import bpy
+    return os.path.dirname(os.path.realpath(bpy.utils.resource_path("SYSTEM")))
+
+
+def _below(path, roots):
+    return any(path == r or path.startswith(r + os.sep) for r in roots)
+
+
 def cut_sys_path():
-    """Blender's own entries (below the Blender install) + PKG; everything else (user script dirs, a repo, a site
-    tree) is dropped"""
+    """Blender's own entries (below the Blender install; for the bpy module, below its Python's prefixes) + PKG;
+    everything else (user script dirs, a repo, a site tree) is dropped"""
+    if module_blender():
+        roots = module_roots()
+        keep = [p for p in sys.path if p and _below(os.path.realpath(p), roots)]
+        sys.path[:] = [PKG] + keep
+        return
     root = blender_root() + os.sep
     keep = [p for p in sys.path if p and os.path.realpath(p).startswith(root)]
     sys.path[:] = [PKG] + keep
@@ -102,7 +136,16 @@ def _sha256(p):
 def module_audit(files_sha):
     """the modules present now: counts per class + every module outside the whitelist + the package modules loaded
     (relative path -> sha256, compared with MANIFEST.json)"""
-    root = blender_root() + os.sep
+    if module_blender():
+        scripts = module_scripts()
+
+        def blender_file(rf):
+            return _below(rf, (scripts,)) and "site-packages" not in os.path.relpath(rf, scripts).split(os.sep)
+    else:
+        root = blender_root() + os.sep
+
+        def blender_file(rf):
+            return rf.startswith(root) and "site-packages" not in rf
     std = set(getattr(sys, "stdlib_module_names", ()))
     allowed_top = {"bpy", "bmesh", "mathutils", "numpy"}
     counts, other, pkg_mods, bad_sha = {}, [], {}, []
@@ -124,7 +167,7 @@ def module_audit(files_sha):
             cls = "bpy_numpy"
         elif rf is None:
             cls = "builtin"                         # compiled into the Blender binary (no file)
-        elif rf.startswith(root) and "site-packages" not in rf:
+        elif blender_file(rf):
             cls = "blender"                         # Blender's bundled scripts (UI, add-ons such as the glTF exporter)
         elif name in STARTUP:
             cls = "startup"                         # present before the package was imported (Blender's own start)
@@ -139,7 +182,26 @@ def module_audit(files_sha):
             "pkg_loaded_sha256": h.hexdigest(), "pkg_bad_sha": sorted(bad_sha)[:20]}
 
 
-def make_ext(EW, audit, mode=MODE_DEFAULT):
+def bpy_fields():
+    """gf_bpy of a status line of the bpy module: the CPU the worker is bound to (bpy_blender.py), the allocator it runs
+    on, and whether the UV sphere's order shim and transform_apply's orientation pin are in place (compat50)"""
+    out = {}
+    try:
+        out["cpus"] = sorted(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        out["cpus"] = None
+    try:
+        with open("/proc/self/maps") as f:
+            out["malloc"] = "tbbmalloc_proxy" if "libtbbmalloc_proxy" in f.read() else "libc"
+    except OSError:
+        out["malloc"] = None
+    c50 = sys.modules.get("geofunc_rt._core.compat50")
+    out["uv_sphere_order_shim"] = (getattr(c50, "_EXEC_STATE", {}) or {}).get("uv_sphere_order_shim")
+    out["apply_orientation_pin"] = (getattr(c50, "_EXEC_STATE", {}) or {}).get("apply_orientation_pin")
+    return out
+
+
+def make_ext(EW, audit, mode=MODE_DEFAULT, module=False):
     files_sha = manifest().get("files", {})
     base = EW.AuditExt if mode == "audit" else EW.Ext      # the boolean audit's extension points
 
@@ -179,6 +241,11 @@ def make_ext(EW, audit, mode=MODE_DEFAULT):
 
         def record(self, rec):
             rec = super().record(rec)
+            if module and "ok" in rec and rec.get("gf_profile") == PROFILE:     # the bpy module: profile gf-1-bpy52
+                rec["gf_profile"] = PROFILE_BPY
+                if isinstance(rec.get("gf_rt"), dict) and rec["gf_rt"].get("profile") == PROFILE:
+                    rec["gf_rt"]["profile"] = PROFILE_BPY                       # the run's profile throughout
+                rec["gf_bpy"] = bpy_fields()
             if "ok" in rec:
                 rec["seed_literal"] = self.seed
                 if self.audit:
@@ -252,7 +319,8 @@ def main():
         sys.exit(2)
     sys.path.insert(0, os.path.join(PKG, "tools"))
     import exec_worker as EW
-    EW.main(argv + ["--profile", PROFILE, "--mode", mode, "--namespace", namespace], ext=make_ext(EW, audit, mode))
+    EW.main(argv + ["--profile", PROFILE, "--mode", mode, "--namespace", namespace],
+            ext=make_ext(EW, audit, mode, module=module_blender()))
     if single:
         rc = run_exit_code(single, glb)
         import shutil

@@ -1,4 +1,5 @@
-"""The canonical render: a mesh -> the image the model reads.  Runs inside Blender 5.0.1 (bpy, numpy, stdlib).
+"""The canonical render: a mesh -> the image the model reads.  Runs inside Blender 5.0.1, or with a Python that has the
+bpy module (bpy, numpy, stdlib).
 
 Every CAS-600K and CAS-Bench image was rendered this way:
 - the mesh is centred on its bounding-box midpoint and scaled so that its longest side is 1;
@@ -10,6 +11,7 @@ A face hidden by a coplanar twin renders near-black in Cycles; such renders are 
 
     blender -b --factory-startup --python render_canonical.py -- --in mesh.glb --out image.png
             [--ref-glb ref.glb] [--rot r00,r01,...,r22] [--device GPU] [--threads N]
+    python render_canonical.py -- --in mesh.glb --out image.png ...          (the bpy module)
 
 --ref-glb also writes the mesh (after --rot) as a plain GLB: the reference for the metrics when the input is not a GLB.
 Prints ``CAS_RENDER {json}`` on success, else ``CAS_RENDER_ERROR <why>`` and exits 1.
@@ -87,6 +89,7 @@ def _configure(resolution, samples, device):
     else:
         scene.cycles.device = "CPU"
     scene.cycles.samples = samples
+    scene.cycles.sampling_pattern = "TABULATED_SOBOL"      # the default of 5.0.1; 5.2 has another
     scene.cycles.use_denoising = True
 
 

@@ -724,7 +724,8 @@ def _lathe_v1_build(ng):
         n.data_type, n.operation, n.mode = dtype, op, "ELEMENT"
         ins = {s.identifier: s for s in n.inputs}
         for k, v in (("A", a), ("B", b)):
-            sock = ins[k + ("_INT" if dtype == "INT" else "")]
+            key = k + ("_INT" if dtype == "INT" else "")
+            sock = ins[key] if key in ins else ins[k]       # Blender 5.2 (the opt-in runtime): one A / B by data type
             if isinstance(v, (int, float)):
                 sock.default_value = v
             else:

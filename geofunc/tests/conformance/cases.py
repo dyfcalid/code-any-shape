@@ -834,9 +834,9 @@ case("sb.socket", "sb", ["box"],
 # ============================================================================================== the status record
 case("st.box_fields", "st", ["box"], G("gf.box((1, .6, .4), at=(0, 0, .2))"),
      dict(same="prim.box", status={"n_faces": 6, "export": "result", "gf_namespace": "strict", "threads": 1,
-                                   "gf_profile": "gf-1"},
+                                   "gf_profile": "@profile"},
           status_keys=["dt", "gf_rt", "gf_deg", "seed_literal", "n_verts", "n_objects"]),
-     "the status record's fields")
+     "the status record's fields (gf_profile: the profile of the runtime under test, gf-1 or gf-1-bpy52)")
 case("st.seccomp_field", "st", ["box"], G("gf.box((1, 1, 1))"), dict(status_keys=["gf_seccomp"]),
      "every result line names the system-call filter")
 
@@ -858,7 +858,9 @@ case("det.own_seed_k1", "det", ["box"], OWN_SEED, dict(n_pos=8), "a program that
      seed_key="conformance_k1")
 case("det.own_seed_k2", "det", ["box"], OWN_SEED, dict(same="det.own_seed_k1"), seed_key="conformance_k2")
 case("det.hash_probe", "det", ["box"], G("gf.box((1 + (hash('geofunc') % 97) / 100, 1, 1))"), dict(ok=True),
-     "str hashing is randomised per process: a program must not depend on it", compare="none", tier="informative")
+     "a program must not depend on str hashing: it is randomised per process on the default runtime (Blender 5.0.1, "
+     "profile gf-1) and PYTHONHASHSEED=0 on the bpy runtime (profile gf-1-bpy52: payload bpy_blender.py)",
+     compare="none", tier="informative")
 case("det.leak_math_alone", "det", ["box"], G("gf.box((getattr(math, 'gf_leak', 1.0), 1, 1))"), dict(vol=1.0))
 case("det.leak_np_alone", "det", ["box"],
      P("x = np.array([0.0, 1.0])", "y = x / x", "return gf.box((1.0 + float(np.isnan(y[0])), 1, 1))"),
@@ -1038,10 +1040,11 @@ case("eq.text_sel_b", "eq", ["chamfer", "box", "sel.perpendicular", "sel.edges_o
 case("eq.qt_whole_turn_ref", "eq", ["box"], G("gf.box((1, 2, 4), at=(.1, .2, .3))"),
      dict(vol=8.0, vol_rtol=1e-6, n_pos=8, closed=True), "the reference of eq.qt_whole_turn", tier="informative")
 case("eq.qt_whole_turn", "eq", ["box"], G("gf.box((1, 2, 4), at=(.1, .2, .3), rotation=(2 * math.pi, 0, 0))"),
-     dict(differs="eq.qt_whole_turn_ref", bbox=[-.4, -.8, -1.7, .6, 1.2, 2.3], bbox_tol=1e-6, vol=8.0, vol_rtol=1e-6,
+     dict(close="eq.qt_whole_turn_ref", bbox=[-.4, -.8, -1.7, .6, 1.2, 2.3], bbox_tol=1e-6, vol=8.0, vol_rtol=1e-6,
           n_pos=8, closed=True),
      "a whole turn is not on the exact route (7.2): every quarter-turn count a multiple of 4 takes Blender's float32 "
-     "Transform, which moves the corners by ~1e-7 (bounded here to 1e-6)", tier="informative")
+     "Transform (Blender 5.0.1 moved the corners by ~1e-7, Blender 5.2.6 leaves them where they are; bounded here to "
+     "1e-6)", tier="informative")
 case("eq.qt_rebuilt_a", "eq", ["bevel", "cylinder"],
      G("gf.bevel(gf.cylinder(.3, 1, at=(.1, .2, .3), rotation=(0, math.pi, math.pi)), .05)"),
      dict(bbox=[-.2, -.1, -.2, .4, .5, .8], bbox_tol=1e-6, closed=True),

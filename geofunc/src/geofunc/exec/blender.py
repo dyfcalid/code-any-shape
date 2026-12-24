@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Finding the Blender that runs the programs.
+"""Finding the Blender that runs the programs: the default runtime (profile ``gf-1``).
 
-GeoFunc's geometry is defined by one Blender: the official 5.0.1 build.  The binary is external
-to this package and is looked for in this order:
+GeoFunc's geometry under the profile ``gf-1`` is defined by one Blender: the official 5.0.1 build.  The binary is
+external to this package and is looked for in this order:
 
   1. the ``blender=`` argument (``--blender`` on the command line),
   2. the environment variable ``GEOFUNC_BLENDER``,
@@ -15,6 +15,10 @@ Blender builds other meshes.
 The probe starts ``<blender> -b --factory-startup --version`` with the cleared environment a
 worker gets (HOME, PATH, USER, TMPDIR): a binary that needs more than that to start (for
 example a library path) is reported here, not at the first program.
+
+Since geofunc 1.1.0 a second runtime can be chosen instead (``runtime="bpy"``): Blender 5.2.6 as the bpy module, profile
+``gf-1-bpy52`` (exec/bpyrt.py, installed by ``geofunc setup`` or ``geofunc[bpy]``).  ``blender=``, ``--blender`` and
+``$GEOFUNC_BLENDER`` never name it: they name this module's Blender binary, as in geofunc 1.0.1 and 1.0.2.
 
 Standard library only.
 """

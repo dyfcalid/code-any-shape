@@ -102,10 +102,29 @@ def set_menu_mode(mode: str) -> str:
 # node construction (call time)
 # ---------------------------------------------------------------------------------------------------------------
 
+# nodes of the bindings (generated from Blender 5.0.1) that Blender 5.2 removed or changed so that a binding cannot
+# build them with 5.0.1's meaning: refused by name on Blender 5.2 (geofunc 1.1.0's opt-in runtime, profile gf-1-bpy52)
+REMOVED_52 = {"GeometryNodeList": "Blender 5.2 removed the List node",
+              "GeometryNodeListGetItem": "Blender 5.2 replaced its data_type by socket_type / structure_type"}
+_LATER = {}
+
+
+def _later_blender() -> bool:
+    """Blender 5.2 or later (the bpy module of the opt-in runtime); False on Blender 5.0.1"""
+    if "v" not in _LATER:
+        import bpy
+        _LATER["v"] = tuple(bpy.app.version[:2]) >= (5, 2)
+    return _LATER["v"]
+
+
 def node(node_type: str, inputs: dict, attrs: dict, _b: str | None = None, drop_none: bool = False) -> nt.ProcNode:
     """procfunc's `ProcNode.from_nodetype` plus the binding id in the node's metadata (`gf`).  `drop_none` (new
     bindings): an input left at None is not mentioned at all, so the socket keeps Blender's default / implicit
     field."""
+    if node_type in REMOVED_52 and _later_blender():
+        raise NotImplementedError(
+            f"gf.gn{'.' + _b if _b else ''}: the node {node_type} is not available on Blender 5.2.6 (profile "
+            f"gf-1-bpy52): {REMOVED_52[node_type]}; it runs on the default runtime, Blender 5.0.1 (profile gf-1)")
     if drop_none:
         inputs = {k: v for k, v in inputs.items() if v is not None}
         attrs = {k: v for k, v in attrs.items() if v is not None}

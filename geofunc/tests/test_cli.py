@@ -42,11 +42,11 @@ class Cli(TempDirCase, FakeEnv):
     def test_version(self):
         rc, out, _ = call("version")
         self.assertEqual(rc, 0)
-        self.assertIn("geofunc 1.0.2", out)
+        self.assertIn("geofunc 1.1.0", out)
         self.assertIn(geofunc.runtime_sha256()[:16], out)
         rc, out, _ = call("version", "--json")
         rec = json.loads(out)
-        self.assertEqual((rc, rec["geofunc"], rec["language"], rec["profile"]), (0, "1.0.2", "gf4", "gf-1"))
+        self.assertEqual((rc, rec["geofunc"], rec["language"], rec["profile"]), (0, "1.1.0", "gf4", "gf-1"))
         self.assertEqual(rec["runtime_sha256"], geofunc.runtime_sha256())
         self.assertEqual(rec["fingerprint"], geofunc.fingerprint())
 
@@ -125,7 +125,7 @@ class Cli(TempDirCase, FakeEnv):
         p = subprocess.run([sys.executable, "-m", "geofunc", "version"], capture_output=True, text=True, env=env,
                            cwd=self.tmp)
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("geofunc 1.0.2", p.stdout)
+        self.assertIn("geofunc 1.1.0", p.stdout)
         p = subprocess.run(f"{sys.executable} -m geofunc words | head -3", shell=True, capture_output=True,
                            text=True, env=env, cwd=self.tmp)
         self.assertEqual(p.stderr, "")                                           # a closed pipe is no error

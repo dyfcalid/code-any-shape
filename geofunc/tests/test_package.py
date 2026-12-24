@@ -82,9 +82,11 @@ def payload_sources():
 
 class Versions(unittest.TestCase):
     def test_constants(self):
-        self.assertEqual(geofunc.__version__, "1.0.2")
+        self.assertEqual(geofunc.__version__, "1.1.0")
         self.assertEqual(geofunc.LANGUAGE, "gf4")
-        self.assertEqual(geofunc.PROFILE, "gf-1")
+        self.assertEqual(geofunc.PROFILE, "gf-1")                         # the default runtime's, as in 1.0.1 / 1.0.2
+        self.assertEqual(geofunc.PROFILES, {"binary": "gf-1", "bpy": "gf-1-bpy52"})
+        self.assertEqual(geofunc.RUNTIMES, ("binary", "bpy"))
         self.assertEqual(geofunc.REGISTRY_VERSION, "1.0")
 
     def test_registry_version_three_ways(self):
@@ -97,8 +99,23 @@ class Versions(unittest.TestCase):
     def test_public_names(self):
         for name in geofunc.__all__:
             self.assertTrue(hasattr(geofunc, name), name)
-        for name in ("run", "run_many", "find_blender", "doctor", "words", "seed_for"):
+        for name in ("run", "run_many", "setup", "find_blender", "doctor", "words", "seed_for"):
             self.assertTrue(callable(getattr(geofunc, name)), name)
+
+    def test_the_1_0_2_api_stands(self):
+        """1.1.0 is additive: every keyword of 1.0.2's run / run_many / doctor / find_blender is there, in its place,
+        with its default; the new ones (runtime, bpy_home) come last"""
+        import inspect
+        old = {"run": ["program", "out", "seed_key", "seed", "blender", "timeout", "mem_gb", "sandbox", "strict",
+                       "extra_objects", "allow_reads", "read_paths", "mode"],
+               "run_many": ["items", "out_dir", "workers", "timeout", "mem_gb", "blender", "sandbox", "log",
+                            "per_worker", "idle_limit", "strict", "extra_objects", "isolate", "allow_reads",
+                            "read_paths", "mode"],
+               "doctor": ["blender", "run", "extra_objects"], "find_blender": ["blender"]}
+        for name, params in old.items():
+            sig = list(inspect.signature(getattr(geofunc, name)).parameters)
+            self.assertEqual(sig[:len(params)], params, name)
+            self.assertEqual(sig[len(params):], [] if name == "find_blender" else ["runtime", "bpy_home"], name)
 
     def test_session_is_not_there_yet(self):
         with self.assertRaises(NotImplementedError) as cm:
@@ -138,22 +155,67 @@ class Payload(unittest.TestCase):
         for name in ("to_json", "admitted", "word_kind"):
             self.assertFalse(hasattr(R, name), name)
 
+    # the runtimes of the releases before this one (docs/spec.md 13.1 / 13.2 name them)
+    RELEASED_RUNTIMES = {"1.0.1": payload.BASE_RUNTIME_SHA256,
+                         "1.0.2": "1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7"}
+
+    def test_the_spec_names_released_runtimes(self):
+        """every runtime hash spec 13.1 / 13.2 names is a released runtime's (1.0.1, 1.0.2) or this one's"""
+        p = os.path.join(DIST, "docs", "spec.md")
+        if not os.path.exists(p):
+            self.skipTest("no docs/spec.md beside the tests")
+        with open(p, encoding="utf-8") as f:
+            text = f.read()
+        sec = text[text.index("### 13.1"):text.index("### 13.3")]
+        found = set(re.findall(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", sec))
+        allowed = set(self.RELEASED_RUNTIMES.values()) | {geofunc.runtime_sha256()}
+        self.assertEqual(sorted(found - allowed), [], "spec 13.1 / 13.2 name a runtime that is no release's")
+        self.assertIn(geofunc.runtime_sha256(), found)
+
     def test_the_change_log(self):
         """CHANGES.json: the baseline (1.0.1 and its runtime hash), then every change since -- each with the replay
-        showing that no word's geometry changed (docs/spec.md 13.1) -- and this release's runtime hash"""
+        showing that no word's geometry changed under the profile gf-1 (docs/spec.md 13.1) -- and this release's
+        runtime hash; 1.1.0's change also adds the profile gf-1-bpy52 (the bpy runtime) with its own replay.  A record
+        still marked PROVISIONAL or PENDING, or a change log with a placeholder left, is not a release's."""
         ch = payload.changes()
+        text = json.dumps(ch)
+        for word in ("PROVISIONAL", "PENDING"):
+            self.assertFalse(word in text, f"CHANGES.json holds a {word} record: a release fills it from its replay")
+        log = os.path.join(DIST, "CHANGELOG.md")
+        if os.path.exists(log):
+            with open(log, encoding="utf-8") as f:
+                self.assertNotIn("{{REPLAY:", f.read(), "CHANGELOG.md holds a placeholder of the replay")
         self.assertEqual(ch["format"], "geofunc-runtime-changes-1")
         self.assertEqual((ch["base"]["version"], ch["base"]["runtime_sha256"]),
                          (payload.BASE_VERSION, payload.BASE_RUNTIME_SHA256))
         self.assertEqual(ch["base"]["version"], "1.0.1")
         self.assertEqual(ch["result"]["runtime_sha256"], geofunc.runtime_sha256())
         self.assertEqual(ch["result"]["geofunc"], geofunc.__version__)
-        self.assertEqual([c["id"] for c in ch["changes"]], ["own-curve-objects"])
-        c = ch["changes"][0]
-        self.assertEqual(c["version"], "1.0.2")
-        self.assertEqual(c["geometry"], "unchanged")
-        self.assertEqual(c["replay"]["changed"], 0)
-        self.assertGreater(c["replay"]["programs"], 0)
+        self.assertEqual([c["id"] for c in ch["changes"]], ["own-curve-objects", "bpy-runtime"])
+        for c, version in zip(ch["changes"], ("1.0.2", "1.1.0")):
+            self.assertEqual(c["version"], version)
+            self.assertEqual(c["geometry"], "unchanged")                     # under gf-1, on Blender 5.0.1
+            self.assertEqual(c["replay"]["changed"], 0)
+            self.assertGreaterEqual(c["replay"]["programs"], 2000)
+        c = ch["changes"][1]
+        self.assertIn("bpy_blender.py", c["files"])
+        p = c["profile_added"]
+        self.assertEqual((p["profile"], p["runtime"]), (geofunc.PROFILES["bpy"], "bpy"))
+        self.assertIn("5.2.6", p["blender"])
+        self.assertEqual(p["geometry"], "changed")
+
+    def test_the_bpy_replay(self):
+        """the replay of the profile gf-1-bpy52 against gf-1 (its record in CHANGES.json): a template until the full
+        replay is filled in -- skipped, never passed, while it is"""
+        p = payload.changes()["changes"][1]["profile_added"]
+        r = p["replay"]
+        if r.get("status") == "PENDING" or "{{" in json.dumps(r):
+            self.skipTest("the replay record of gf-1-bpy52 is a template until the full replay is filled in")
+        self.assertEqual(r["programs"], sum(r[k] for k in ("same_h_geo", "tol_equal", "changed", "lost", "gained",
+                                                            "both_failed", "uncompared")))
+        self.assertGreater(r["programs"], 600000)
+        self.assertNotIn("lost_rows", r)                     # counts by cause only: no row of the corpus ships
+        self.assertEqual(sum(r["lost_causes"].values()), r["lost"])
 
     def test_a_changed_file_is_caught(self):
         import tempfile
@@ -306,6 +368,7 @@ class StaticRuntime(unittest.TestCase):
         src = source_texts()
         self.assertIn("tests/test_package.py", src)
         self.assertIn("tests/conformance/golden/blender-5.0.1.json", src)
+        self.assertIn("tests/conformance/golden/blender-5.2.6.json", src)
         texts.update({"<dist>/" + k: v for k, v in src.items()})
         self.assertEqual(user_path_problems(texts), [])
         self.assertIn('"fonts")', self.src["geofunc_rt/words/cad_curve.py"].split("FONT_STORE_DEFAULT = ")[1][:200])

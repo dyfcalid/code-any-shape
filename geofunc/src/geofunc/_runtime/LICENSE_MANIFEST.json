@@ -273,7 +273,8 @@
    "paths": [
     "geofunc_rt/",
     "tools/exec_worker.py",
-    "geofunc_run.py"
+    "geofunc_run.py",
+    "bpy_blender.py"
    ],
    "licence": "Apache-2.0",
    "origin": "GeoFunc's own code (Apache-2.0); the files listed in MANIFEST.json runtime_files that no other part names",
@@ -284,7 +285,7 @@
   {
    "part": "Blender (not shipped)",
    "licence": "GPL-2.0-or-later / GPL-3.0-or-later",
-   "origin": "the package runs in an official Blender 5.0.1 (download.blender.org); Blender is not part of it"
+   "origin": "the package runs in an official Blender 5.0.1 (download.blender.org) the user installs or, with the optional bpy runtime of geofunc 1.1.0, in Blender 5.2.6 as the bpy module (PyPI bpy 5.2.6; GPL-3.0 as distributed there), which `geofunc setup` downloads into the user's cache directory together with CPython 3.13 (python-build-standalone), numpy 2.5.5, bpy's requirements and tbb 2023.2.0 (its malloc proxy; Intel Simplified Software License); none of them is part of the package"
   }
  ]
 }

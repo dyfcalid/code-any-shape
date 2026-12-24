@@ -1,4 +1,5 @@
-"""A mesh -> the model's input image (the canonical render of ``blender/render_canonical.py``, in Blender 5.0.1)."""
+"""A mesh -> the model's input image: the canonical render of ``blender/render_canonical.py``, in Blender 5.0.1 or, with
+GEOFUNC_RUNTIME=bpy, in the bpy module (``geofunc[bpy]`` or ``geofunc setup``)."""
 from __future__ import annotations
 
 import json
@@ -16,8 +17,20 @@ def find_blender(blender: str | None = None) -> str:
     """The Blender binary: `blender`, else $GEOFUNC_BLENDER, else `blender` on PATH."""
     exe = blender or os.environ.get("GEOFUNC_BLENDER") or shutil.which("blender")
     if not exe:
-        raise FileNotFoundError("no Blender 5.0.1 found: pass --blender or set GEOFUNC_BLENDER")
+        raise FileNotFoundError("no Blender 5.0.1 found: pass --blender or set GEOFUNC_BLENDER (or use the bpy module: "
+                                "geofunc[bpy] or `geofunc setup`, then GEOFUNC_RUNTIME=bpy)")
     return exe
+
+
+def render_command(blender: str | None = None) -> list[str]:
+    """What runs the render script: the Blender binary (`find_blender`) or the Python of geofunc's bpy runtime.  The
+    choice is geofunc's own, as for programs: `blender` is always the binary, else $GEOFUNC_RUNTIME decides."""
+    from geofunc.exec import runtimes
+
+    if runtimes.resolve(blender=blender) == "bpy":
+        return [runtimes.select("bpy").exe, "-I", "-B", str(SCRIPT)]
+    return [find_blender(blender), "-b", "--factory-startup", "-noaudio", "--python-exit-code", "1", "--python",
+            str(SCRIPT)]
 
 
 def rotation_matrix(spec: str | None):
@@ -41,9 +54,8 @@ def render_mesh(mesh: str | Path, out_png: str | Path, *, ref_glb: str | Path | 
 
     ref_glb: also write the mesh as a plain GLB (after `rotate`), the reference for the metrics.  rotate: turn the
     mesh before rendering, e.g. 'x90' to stand a Y-up mesh upright.  Returns the render record (normalization, camera)."""
-    cmd = [find_blender(blender), "-b", "--factory-startup", "-noaudio", "--python-exit-code", "1",
-           "--python", str(SCRIPT), "--", "--in", str(mesh), "--out", str(out_png), "--device", device.upper(),
-           "--threads", str(threads)]
+    cmd = render_command(blender) + ["--", "--in", str(mesh), "--out", str(out_png), "--device", device.upper(),
+                                     "--threads", str(threads)]
     if ref_glb:
         cmd += ["--ref-glb", str(ref_glb)]
     rot = rotation_matrix(rotate)

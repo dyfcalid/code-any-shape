@@ -56,12 +56,16 @@ class Static(unittest.TestCase):
                     self.assertTrue(c["change"], "a case newer than the base runtime names its change")
 
     def test_golden_covers_the_cases(self):
-        gold = RC.load_golden().get("cases", {})
-        if not gold:
-            self.skipTest("no golden file")
-        want = [c["id"] for c in RC.selected(("core", "reserved", "informative")) if c["compare"] != "none"]
-        missing = [i for i in want if i not in gold]
-        self.assertEqual(missing, [], f"cases without a golden record: {missing}")
+        """both golden files (the default runtime's, profile gf-1, and the bpy runtime's, gf-1-bpy52) cover every case
+        that compares"""
+        for kind, path in sorted(RC.GOLDENS.items()):
+            with self.subTest(runtime=kind):
+                gold = RC.load_golden(path).get("cases", {})
+                if not gold:
+                    self.skipTest("no golden file")
+                want = [c["id"] for c in RC.selected(("core", "reserved", "informative")) if c["compare"] != "none"]
+                missing = [i for i in want if i not in gold]
+                self.assertEqual(missing, [], f"cases without a golden record: {missing}")
 
     def test_a_golden_record_holds_no_path_of_the_recording_machine(self):
         """the recorders write the run's work directory as <work> (a sandbox case's error names its file below it)"""
@@ -72,24 +76,37 @@ class Static(unittest.TestCase):
         self.assertEqual(g["error"], "PermissionError: [Errno 13] Permission denied: '<work>/outside/secret.txt'")
         self.assertEqual(g["note"], "refused at <work>/outside")
         self.assertEqual(RC.golden_record(rec)["error"], rec["error"])          # no work directory given: as recorded
-        gold = RC.load_golden().get("cases", {})
-        for cid in ("sb.read_outside", "sb.truncate_outside", "sb.write_outside"):
-            if cid in gold:
-                self.assertIn("'<work>/outside/", gold[cid]["error"], cid)
+        for path in RC.GOLDENS.values():
+            gold = RC.load_golden(path).get("cases", {})
+            for cid in ("sb.read_outside", "sb.truncate_outside", "sb.write_outside"):
+                if cid in gold:
+                    self.assertIn("'<work>/outside/", gold[cid]["error"], cid)
 
 class Execution(unittest.TestCase):
     """one test per case (added below); the table runs once, in setUpClass"""
 
     @classmethod
     def setUpClass(cls):
-        blender = os.environ.get(BLENDER_ENV)
-        if not blender:
+        kind = os.environ.get("GEOFUNC_RUNTIME") or "binary"
+        blender = os.environ.get(BLENDER_ENV) if kind == "binary" else None
+        if kind == "binary" and not blender:
             raise unittest.SkipTest(f"set {BLENDER_ENV} to a Blender 5.0.1 binary to run the conformance programs")
+        if kind == "bpy":
+            from geofunc.exec import bpyrt
+            try:
+                home, source = bpyrt.locate()
+            except bpyrt.BlenderNotFound:
+                home, source = None, None
+            if home is None or (source != bpyrt.INSTALL_ENV and not bpyrt.python_of(home)):
+                raise unittest.SkipTest("GEOFUNC_RUNTIME=bpy: run `geofunc setup` (or set GEOFUNC_BPY_HOME), or "
+                                        "install the extra geofunc[bpy] on Python 3.13, to run the conformance "
+                                        "programs on the bpy runtime")
         tiers = tuple(t for t in os.environ.get("GEOFUNC_CONFORMANCE_TIERS", "core,reserved,informative").split(",")
                       if t)
         workers = max(1, min(8, len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else 4))
         cls.cases, cls.recs, cls.res, cls.info = RC.run_suite(
-            blender=blender, workers=workers, tiers=tiers, all_versions=os.environ.get("GEOFUNC_CONFORMANCE_ALL") == "1")
+            blender=blender, workers=workers, tiers=tiers, all_versions=os.environ.get("GEOFUNC_CONFORMANCE_ALL") == "1",
+            runtime=kind)
         cls.ran = {c["id"] for c in cls.cases}
 
     def _case(self, cid):

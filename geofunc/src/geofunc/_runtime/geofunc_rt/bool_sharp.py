@@ -112,14 +112,17 @@ def _compare(ng, a, b, op):
     c.data_type = "INT"
     c.operation = op
     ins = {s.identifier: s for s in c.inputs}
+    # Blender 5.0.1: A_INT / B_INT; Blender 5.2 (the opt-in runtime) builds one A / B, typed by data_type
+    sa = ins["A_INT"] if "A_INT" in ins else ins["A"]
+    sb = ins["B_INT"] if "B_INT" in ins else ins["B"]
     if isinstance(a, int):
-        ins["A_INT"].default_value = a
+        sa.default_value = a
     else:
-        ng.links.new(a, ins["A_INT"])
+        ng.links.new(a, sa)
     if isinstance(b, int):
-        ins["B_INT"].default_value = b
+        sb.default_value = b
     else:
-        ng.links.new(b, ins["B_INT"])
+        ng.links.new(b, sb)
     return c.outputs["Result"]
 
 

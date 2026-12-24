@@ -2,12 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run the GeoFunc conformance suite (docs/spec.md, "Conformance") through geofunc's public API.
 
-    python tests/conformance/run_conformance.py [--blender B] [--src | --installed] [--workers N]
+    python tests/conformance/run_conformance.py [--blender B | --runtime bpy [--bpy-home DIR]] [--src | --installed]
+           [--workers N]
            [--tiers core,reserved,informative] [--all-versions] [--only ID,ID] [--keep DIR] [--json OUT]
            [--record OUT --label LABEL] [--golden FILE]
 
   * the case's own expectations (analytic values, the error or refusal, status fields, relations to other cases), and
-  * its golden record (golden/blender-5.0.1.json): the same success or failure kind, and -- for a result -- the same
+  * its golden record (golden/blender-5.0.1.json: the default runtime, profile gf-1; golden/blender-5.2.6.json: the bpy
+    runtime, profile gf-1-bpy52 -- the file of the runtime under test): the same success or failure kind, and -- for a
+    result -- the same
     oriented triangles on the same positions (``h_geo``) and the same GLB vertex count, or, for the tolerance class,
     a mesh within ``tol_equal_tris`` of the golden mesh.
 
@@ -28,7 +31,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(HERE)
 SRC = os.path.join(os.path.dirname(TESTS), "src")
-GOLDEN = os.path.join(HERE, "golden", "blender-5.0.1.json")
+GOLDEN = os.path.join(HERE, "golden", "blender-5.0.1.json")                 # the default runtime's (profile gf-1)
+GOLDENS = {"binary": GOLDEN, "bpy": os.path.join(HERE, "golden", "blender-5.2.6.json")}
+PROFILES = {"binary": "gf-1", "bpy": "gf-1-bpy52"}
+EXPECT = {"profile": "gf-1"}      # a case's status value "@profile": the profile of the runtime under test (run_suite)
 TIERS = ("core", "reserved", "informative")
 for _p in (HERE, TESTS):
     if _p not in sys.path:
@@ -107,9 +113,12 @@ def _items(cases, outside):
     return items
 
 
-def execute(cases, out_dir, blender=None, workers=8, timeout=300, sandbox=True, log=None, keep_meshes=None):
+def execute(cases, out_dir, blender=None, workers=8, timeout=300, sandbox=True, log=None, keep_meshes=None,
+            runtime=None, bpy_home=None):
     """run every case -> {id: record}: the status record's fields, ``kind`` and ``m`` (measure.py) of its GLB.
-    ``keep_meshes``: ids whose mesh is kept packed (``mesh``) for tol_equal_tris."""
+    ``keep_meshes``: ids whose mesh is kept packed (``mesh``) for tol_equal_tris.  ``runtime`` / ``bpy_home``: the bpy
+    runtime instead of the binary ``blender``."""
+    where = dict(blender=blender) if runtime != "bpy" else dict(runtime="bpy", bpy_home=bpy_home)
     outside = os.path.join(out_dir, "outside")
     os.makedirs(outside, exist_ok=True)
     for name, body in (("victim.txt", "do not truncate me\n"), ("secret.txt", "not for programs\n")):
@@ -125,8 +134,8 @@ def execute(cases, out_dir, blender=None, workers=8, timeout=300, sandbox=True, 
         os.makedirs(d, exist_ok=True)
         items = _items(cs, outside)
         strict = all(c["namespace"] == "strict" for c in cs)
-        kw = dict(workers=1 if kind == "seq" else workers, blender=blender, timeout=timeout, sandbox=sandbox,
-                  strict=strict, log=log)
+        kw = dict(workers=1 if kind == "seq" else workers, timeout=timeout, sandbox=sandbox,
+                  strict=strict, log=log, **where)
         if kind == "seq":
             kw["per_worker"] = len(items) + 1
         t0 = time.time()
@@ -217,6 +226,7 @@ def check(case, rec, recs, gold=None):
         if "ops" in exp:
             out.append(("ops", all(o in ops for o in exp["ops"]), exp["ops"], sorted(ops)))
         for k, v in (exp.get("status") or {}).items():
+            v = EXPECT["profile"] if v == "@profile" else v
             out.append((f"status.{k}", rec.get(k) == v, v, rec.get(k)))
     events = (rec.get("gf_rt") or {}).get("events") or {}
     if "events" in exp:
@@ -324,7 +334,13 @@ def evaluate(cs, recs, golden, version, all_versions=False):
 
 # -------------------------------------------------------------------------------------------------------- driver
 def run_suite(blender=None, workers=8, tiers=("core", "reserved", "informative"), only=None, all_versions=False,
-              keep=None, golden_path=GOLDEN, record=None, label=None, log=None, timeout=300):
+              keep=None, golden_path=None, record=None, label=None, log=None, timeout=300, runtime=None, bpy_home=None):
+    """the suite on one runtime: `blender` (the default runtime's binary) or runtime="bpy" (bpy_home); its golden file
+    by default (GOLDENS)"""
+    kind = runtime or os.environ.get("GEOFUNC_RUNTIME") or "binary"
+    golden_path = golden_path or GOLDENS[kind]
+    EXPECT["profile"] = PROFILES[kind]
+    where = dict(blender=blender) if kind == "binary" else dict(runtime="bpy", bpy_home=bpy_home)
     cs = selected(tiers, only)
     if not all_versions:
         version = geofunc.__version__
@@ -338,13 +354,13 @@ def run_suite(blender=None, workers=8, tiers=("core", "reserved", "informative")
     try:
         sandbox = True
         try:
-            recs = execute(cs_run, work, blender=blender, workers=workers, sandbox=True, log=log,
-                           keep_meshes=keep_meshes, timeout=timeout)
+            recs = execute(cs_run, work, workers=workers, sandbox=True, log=log,
+                           keep_meshes=keep_meshes, timeout=timeout, **where)
         except geofunc.SandboxUnavailable:
             sandbox = False
             cs_run = [c for c in cs_run if c["fam"] != "sb"]
-            recs = execute(cs_run, work, blender=blender, workers=workers, sandbox=False, log=log,
-                           keep_meshes=keep_meshes, timeout=timeout)
+            recs = execute(cs_run, work, workers=workers, sandbox=False, log=log,
+                           keep_meshes=keep_meshes, timeout=timeout, **where)
         golden = load_golden(golden_path)
         res = evaluate(cs, recs, golden, geofunc.__version__, all_versions)
         if not sandbox:
@@ -377,6 +393,12 @@ def summary(cs, res):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--blender", default=None, help="Blender 5.0.1 (default: $GEOFUNC_BLENDER)")
+    ap.add_argument("--runtime", choices=("binary", "bpy"), default=None,
+                    help="the runtime (default: $GEOFUNC_RUNTIME, then binary); bpy: the runtime of `geofunc setup` "
+                         "or of geofunc[bpy]")
+    ap.add_argument("--bpy-home", default=None, help="the bpy runtime's directory (default: $GEOFUNC_BPY_HOME, then "
+                                                     "where `geofunc setup` installs, then the environment geofunc "
+                                                     "runs in)")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--src", action="store_true", help="test the source tree beside the tests (../../src)")
     g.add_argument("--installed", action="store_true", help="test the installed geofunc")
@@ -386,22 +408,25 @@ def main(argv=None):
     ap.add_argument("--all-versions", action="store_true", help="also run the cases newer than the geofunc under test")
     ap.add_argument("--keep", default=None, help="keep the run's files in this directory")
     ap.add_argument("--json", default=None, help="write every case's result to this file")
-    ap.add_argument("--golden", default=GOLDEN)
+    ap.add_argument("--golden", default=None, help="the golden file (default: the runtime's, GOLDENS)")
     ap.add_argument("--record", default=None, help="write this run's results in the golden format")
     ap.add_argument("--label", default=None)
     ap.add_argument("--timeout", type=float, default=300)
     a = ap.parse_args(argv)
     select("src" if a.src else "auto")
-    blender = a.blender or os.environ.get("GEOFUNC_BLENDER")
+    kind = a.runtime or os.environ.get("GEOFUNC_RUNTIME") or "binary"
+    blender = (a.blender or os.environ.get("GEOFUNC_BLENDER")) if kind == "binary" else None
     print(f"geofunc {geofunc.__version__} at {os.path.dirname(geofunc.__file__)}; runtime "
-          f"{geofunc.runtime_sha256()[:16]}; blender {blender}", flush=True)
+          f"{geofunc.runtime_sha256()[:16]}; " + (f"blender {blender}" if kind == "binary" else
+                                                  f"bpy runtime {a.bpy_home or os.environ.get('GEOFUNC_BPY_HOME')}"),
+          flush=True)
     tiers = tuple(t for t in a.tiers.split(",") if t)
     t0 = time.time()
     cs, recs, res, info = run_suite(blender=blender, workers=a.workers, tiers=tiers,
                                     only=a.only.split(",") if a.only else None, all_versions=a.all_versions,
                                     keep=a.keep, golden_path=a.golden, record=a.record, label=a.label,
                                     log=lambda m: print("  " + m, flush=True),
-                                    timeout=a.timeout)
+                                    timeout=a.timeout, runtime=kind, bpy_home=a.bpy_home)
     for c in cs:
         r = res.get(c["id"], {"status": "skip", "why": "not selected"})
         if r["status"] != "pass":

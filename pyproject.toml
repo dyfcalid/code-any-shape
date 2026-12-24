@@ -11,13 +11,14 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
-    "geofunc==1.0.2",                  # runs the programs in Blender 5.0.1
+    "geofunc==1.1.0",                  # runs the programs in Blender 5.0.1 (or the bpy module)
     "numpy",
     "pillow",
     "pyarrow",                         # reads CAS-Bench (Parquet)
     "scipy",
     "trimesh==5.0.0",                  # surface sampling of the metrics: the version of the paper's evaluation
     "torch",
+    "torchvision",                     # the model's processor needs it, for images too
     "transformers>=5.12",
     "flash-linear-attention>=0.5",     # fast kernels for the model's linear-attention layers
 ]

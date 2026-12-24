@@ -21,7 +21,12 @@ from .infer_runtime_data_type import (
     map_data_type_for_differing_node_interface,
     resolve_operation_data_type,
 )
-from .util import (
+# geofunc 1.1.0: called with every node right after it is made, before its attrs and inputs are written -- set only on
+# Blender 5.2 (the opt-in runtime), by compat50.install_exec, to compat50.pin_501_defaults (a later Blender's changed
+# defaults back to 5.0.1's); None on Blender 5.0.1
+AFTER_NEW = None
+
+from .util import (  # noqa: E402
     assign_default_value,
     get_active_sockets,
     get_input_socket_to_connect_to,
@@ -283,6 +288,8 @@ def _construct_procnode_standard(
     )
 
     bl_node = bl_node_tree.nodes.new(node_type)
+    if AFTER_NEW is not None:
+        AFTER_NEW(bl_node)
 
     for attr_key in ["data_type", "input_type"]:  # Switch node uses input_type
         if attr_key not in attrs:

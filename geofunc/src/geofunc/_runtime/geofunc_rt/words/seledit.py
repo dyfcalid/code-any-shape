@@ -732,6 +732,12 @@ class _Link:
         self.socket = socket
 
 
+# properties a later Blender added to a node the pinned tables name, with the value that keeps Blender 5.0.1's node
+# (Blender 5.2.6, the opt-in runtime): written with the pinned ones wherever the node has them (5.0.1's nodes have none)
+ADDED_PROPS = {"FunctionNodeInputVector": {"vector_dimensions": 3},                 # 5.2: 2-, 3- or 4-component vectors
+               "GeometryNodeRealizeInstances": {"realize_to_point_domain": False}}
+
+
 def _own_props(n):
     import bpy
     base = set(bpy.types.GeometryNode.bl_rna.properties.keys()) | set(bpy.types.Node.bl_rna.properties.keys())
@@ -753,6 +759,9 @@ class _Tree:
     def node(self, idname, props, inputs):
         n = self.t.nodes.new(idname)
         own = _own_props(n)
+        added = {k: v for k, v in ADDED_PROPS.get(idname, {}).items() if k in own}
+        if added:
+            props = dict(props, **added)
         if own != set(props):
             raise RuntimeError(f"gf.{self.word}: {idname} has properties {sorted(own)}, the pinned table "
                                f"{sorted(props)} (Blender changed the node: update NODE_INPUTS)")

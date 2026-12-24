@@ -362,6 +362,11 @@ PROC_TOP = ("builtins", "math", "random", "itertools", "numpy", "mathutils", "bm
             # what the worker, its runner and the sandbox module use between two programs
             "os", "posixpath", "json", "shutil", "io", "time", "runpy", "traceback", "tempfile", "re", "stat", "glob",
             "inspect", "ctypes")
+# numpy's submodules that numpy 1.x imported with numpy itself and numpy 2.x (the bpy module's, geofunc 1.1.0's opt-in
+# runtime) imports at their first use (np.ma also at every export: the glTF exporter's np.unique reaches it): with numpy
+# 2 they are imported before the snapshot, as numpy 1.x had them, so a program that first touches one does not leave
+# the next program half of it (restore_process_state).  numpy 1.x (Blender 5.0.1): nothing changes
+PROC_SUBMODULES = ("numpy.linalg", "numpy.fft", "numpy.polynomial", "numpy.random", "numpy.ctypeslib", "numpy.ma")
 PROC_DEPTH = 3                 # submodules a text names through attributes (np.lib.stride_tricks), three levels at most
 PROC_QUIET_ENV = ("GNIR_DEPS",)  # the worker writes it before every program: restored, never counted
 _SCALARS = (str, bytes, int, float, bool, type(None))
@@ -397,6 +402,15 @@ def _np():
     return sys.modules.get("numpy")
 
 
+def _lazy_numpy() -> bool:
+    """numpy 2 or later: submodules imported at their first use (PROC_SUBMODULES)"""
+    np = _np()
+    try:
+        return int(str(getattr(np, "__version__", "0")).split(".")[0]) >= 2
+    except ValueError:
+        return False
+
+
 def _changed(cur, v):
     """a value a program changed: another object, unless both are equal scalars (a str the worker builds anew for every
     program, tempfile.tempdir, is the same value)"""
@@ -416,7 +430,15 @@ def snapshot_process_state():
                 importlib.import_module(n)
             except ImportError:
                 pass
-    snap = {"modules": {n: (m, dict(vars(m))) for n, m in _proc_modules().items()},
+    lazy = _lazy_numpy()
+    for n in PROC_SUBMODULES if lazy else ():
+        if n not in sys.modules:
+            try:
+                importlib.import_module(n)
+            except ImportError:
+                pass
+    snap = {"lazy_numpy": lazy,
+            "modules": {n: (m, dict(vars(m))) for n, m in _proc_modules().items()},
             "sys_modules": dict(sys.modules),
             "environ": dict(os.environ),
             "recursion": sys.getrecursionlimit(),
@@ -487,8 +509,14 @@ def restore_process_state():
         for name, (m, saved) in snap["modules"].items():           # attributes of the modules a program can name
             cur = vars(m)
             for k in [k for k in cur if k not in saved]:
-                del cur[k]
+                v = cur.pop(k)
                 done.append(f"{name}.{k}")
+                if snap["lazy_numpy"] and isinstance(v, types.ModuleType) and \
+                        getattr(v, "__name__", None) == f"{name}.{k}":
+                    # numpy 2: a submodule the program imported first (np.<k> loads at its first use): its entry goes
+                    # too, so the next use imports it again -- with the entry and without the attribute, numpy's
+                    # __getattr__ would recurse
+                    sys.modules.pop(f"{name}.{k}", None)
             for k, v in saved.items():
                 c = cur.get(k, _MISSING)
                 if c is _MISSING or _changed(c, v):

@@ -60,12 +60,170 @@
     "changed": 0,
     "rule": "outside the tolerance class (docs/spec.md 12.3) the same h_geo: 5,947 of 5,947 programs, 4,849 of them on the changed routes; changed = programs outside the class whose h_geo differs.  Inside the class the result depends on the process's allocation history: read against the variation of 1.0.1 itself (A/A, pooled against isolated), see on_changed_routes, deterministic_shifts and beyond_tol_equal_tris"
    }
+  },
+  {
+   "id": "bpy-runtime",
+   "version": "1.1.0",
+   "files": [
+    "bpy_blender.py",
+    "geofunc_run.py",
+    "geofunc_rt/_core/compat50.py",
+    "geofunc_rt/_core/nodes/execute/construct_standard.py",
+    "geofunc_rt/bool_sharp.py",
+    "geofunc_rt/exec_reset.py",
+    "geofunc_rt/gf_ns.py",
+    "geofunc_rt/gn_rt.py",
+    "geofunc_rt/words/seledit.py"
+   ],
+   "what": "an opt-in second runtime, Blender 5.2.6 as the bpy module (profile gf-1-bpy52), beside the default runtime, the Blender 5.0.1 binary (profile gf-1, unchanged).  The new bpy_blender.py starts the module like the binary (one CPU before Blender starts, TBB's allocator preloaded, PYTHONHASHSEED=0, no IPv6 probe).  Every adaptation to Blender 5.2 is taken only on Blender 5.2 (compat50.LATER_BLENDER), and exec_reset's numpy-2 path only when Blender's numpy is 2.x, as on 5.2.6, so on the official Blender 5.0.1 the code that runs is 1.0.2's: geofunc_run finds the module's own files below its Python's prefixes and names its status lines gf-1-bpy52 (gf_profile and gf_rt's profile; gf_bpy: the worker's CPU, the allocator, the UV-sphere order shim, transform_apply's orientation pin); compat50 absorbs Compare's removed integer Epsilon, writes 5.0.1's defaults where 5.2.6 changed them (Mix float Factor 0.5, Switch / Index Switch GEOMETRY, String to Curves pivot Bottom Left: DEFAULTS_501 through construct_standard's AFTER_NEW hook), writes a binding's String to Curves pivot_mode to 5.2's Pivot Point socket (RENAMED_52), calls object.transform_apply with corrective_flip_normals off unless a call names it (5.0.1's orientation where a negative scale is applied) and keeps the UV sphere's canonical order through 5.2's operator functions; bool_sharp and gf_ns find Compare's A / B by data type; seledit pins the new properties of Vector (3 components) and Realize Instances (off); gn_rt refuses the List nodes Blender 5.2 removed or changed (gf.gn.geo.make_list, list_get_item); exec_reset imports numpy 2's lazily loaded submodules before its snapshot and drops a submodule's entry with its attribute",
+   "geometry": "unchanged",
+   "gated_runtime": "The replay of gf-1 below (2,025 programs, against 1.0.2's pre-release runtime ea931796ea332e32b91800ab8d38c871a602e59666ffd4b4e5aca383d82a44a2, that entry's gated_runtime), the transfer evidence of the gf-1-bpy52 replay, CAS-Bench on gf-1-bpy52, the golden records of both profiles and the conformance suite ran on runtime a40518c723c9f14b7aaeea4a31656b519bdc7b85e7b9c6bc8ba166b0de9985a7, a pre-release build of this change.  It differs from this release's runtime only in version mentions in comments and docstrings of bpy_blender.py, geofunc_run.py, geofunc_rt/_core/compat50.py, geofunc_rt/_core/nodes/execute/construct_standard.py, geofunc_rt/curve_objects.py, geofunc_rt/exec_reset.py, geofunc_rt/gn_rt.py, geofunc_rt/mc.py and geofunc_rt/mc_bpylib.py: with docstrings removed, their syntax trees are identical.  The conformance suite was run again on this release's runtime, on both profiles.  The full replay of gf-1-bpy52 (profile_added.replay) ran on earlier pre-release payloads, 402c481c8b06f469cc2609f37867582e80551a2379a127129491c12cde322301 (gf-1-bpy52) and e5d1809c131808a13209d1d95dc623948f8800e1985f744f2b58c8fb7aebb7f3 (gf-1, a pre-release build of 1.0.2's runtime), which predate the String to Curves pivot fix, the transform_apply orientation pin and the review's fixes; its transfer evidence (five shards re-run with both arms on a40518c7, no unexplained row) carries it to a40518c7.",
+   "replay": {
+    "set": "the default runtime (profile gf-1, Blender 5.0.1) against 1.0.2 on the same 16-CPU node: the released model's 2,000 stored CAS-Bench predictions and the demo's 25 programs, each in a process of its own (the scorer's isolated route, LEGCMP: triangles and metric values)",
+    "programs": 2025,
+    "same_h_geo": 2010,
+    "same_failure": 15,
+    "tol_equal_tris": 0,
+    "changed": 0,
+    "rule": "the same h_geo, else tol_equal_tris (docs/spec.md 12.3); both arms on workers of the same CPU count",
+    "classes": {
+     "paper": {
+      "same": 2000
+     },
+     "demo": {
+      "same": 25
+     }
+    },
+    "against_1.0.1": {
+     "set": "the same predictions and programs on geofunc 1.0.1 with geofunc-extra-objects 1.0.1 (Blender 5.0.1, a 16-CPU job of the same scorer), LEGCMP",
+     "classes": {
+      "paper": {
+       "same": 2000
+      },
+      "demo": {
+       "same": 25
+      }
+     }
+    },
+    "glb_bytes": {
+     "paper": {
+      "both_glb": 1985,
+      "bytes_differ": 226,
+      "kinds": {
+       "uv_only": 226
+      }
+     },
+     "demo": {
+      "both_glb": 25,
+      "bytes_differ": 0,
+      "kinds": {}
+     },
+     "note": "beyond LEGCMP the GLBs are byte-identical but for the texture coordinates (TEXCOORD_0) of some programs of the paper set; two runs of 1.0.2 itself differ in the same way (220 programs in one A/A pair of 16-CPU jobs), and every program with such a difference here varies between two runs of one runtime: run-to-run variation of those UVs, not a change"
+    }
+   },
+   "profile_added": {
+    "profile": "gf-1-bpy52",
+    "runtime": "bpy",
+    "blender": "Blender 5.2.6 as the bpy module (PyPI bpy 5.2.6, build 7ff2de0bb2c1; CPython 3.13.18 from python-build-standalone 20261211, numpy 2.5.5, TBB's malloc proxy from tbb 2023.2.0), installed by `geofunc setup` from its hash lock",
+    "against": "profile gf-1: the official Blender 5.0.1 binary (a3db93c5b259; CPython 3.11.13, numpy 1.26.4)",
+    "geometry": "changed",
+    "replay": {
+     "status": "COMPLETE",
+     "set": "the training corpus's train and val programs, each run on gf-1-bpy52 (pooled workers, 16 per job); every row whose mesh is not its stored gf-1 mesh, or that failed, run again on gf-1 (Blender 5.0.1 with a pre-release build of 1.0.2's runtime: against_payload) and compared directly; lost and gained rows re-run one per process on both; the gf-1-bpy52 arm ran an earlier pre-release build of this runtime (replayed_payload), carried over by the transfer evidence below to the pre-release runtime the other checks ran on (gated_runtime), which differs from this release's runtime only in version mentions",
+     "programs": 607406,
+     "same_h_geo": 466510,
+     "tol_equal": 120451,
+     "changed": 20395,
+     "lost": 33,
+     "lost_causes": {
+      "a time-out of a program that takes nearly the 600 s limit on both runtimes": 17,
+      "a runaway allocation in an Exact boolean of Blender 5.2.6": 6,
+      "an Exact boolean of operands with coincident faces comes out empty": 5,
+      "Python 3.13's inlined comprehensions of PEP 709": 2,
+      "Exact unions of coincident solids that outgrow the 16 GB memory limit on Blender 5.2.6": 1,
+      "a long chain of Exact intersects with nearly coincident planes comes out empty": 1,
+      "gf.shell's Exact boolean leaves open edges on Blender 5.2.6, which the word refuses": 1
+     },
+     "gained": 4,
+     "both_failed": 13,
+     "uncompared": 0,
+     "flipped": 876,
+     "big": 99,
+     "surface_beyond_1e-3_of_the_extent": 4573,
+     "surface_beyond_1e-2_of_the_extent": 2723,
+     "surface_beyond_1e-3_within_tol_equal": 22,
+     "surface_beyond_1e-2_within_tol_equal": 13,
+     "collapsed": 108,
+     "chamfer_beyond_0.02": 170,
+     "tolerance_class": 16387,
+     "tolerance_class_changed": 978,
+     "tolerance_class_failed": 3,
+     "time": {
+      "rows_run_on_both": 214216,
+      "summed_seconds_gf-1-bpy52": 705166.1,
+      "summed_seconds_gf-1": 618002.7,
+      "summed_ratio": 1.141,
+      "median_ratio": 1.061,
+      "note": "over the programs that ran to a result on both profiles (among those whose gf-1-bpy52 mesh is not the stored gf-1 mesh; lost, gained and failing-on-both programs excluded): pooled workers, 16 per job"
+     },
+     "time_rows": 214216,
+     "rule": "the same h_geo as the stored gf-1 mesh or as gf-1 itself, else geomcmp's tol_equal, else changed, with the two-way surface deviation over the larger extent (4,000 samples each way); flipped: the orientation test fails; collapsed: keeps less than half of gf-1's triangles and moves more than 1e-2 of the extent; big: a mesh of more than 1.5 million triangles on either profile is compared by vertex samples only and counted as changed; the surface counts are over all programs, tol_equal ones included",
+     "shards": 608,
+     "replayed_payload": "402c481c8b06f469cc2609f37867582e80551a2379a127129491c12cde322301",
+     "against_payload": "e5d1809c131808a13209d1d95dc623948f8800e1985f744f2b58c8fb7aebb7f3",
+     "payloads": "replayed_payload and against_payload are the runtime hashes of the pre-release builds the full replay ran: an earlier pre-release build of this release's runtime (gf-1-bpy52) and one of 1.0.2's (gf-1); the transfer evidence carries the replay to the pre-release runtime the entry's other checks ran on (transfer.runtime; the entry's gated_runtime), which differs from final_runtime, this release's runtime, only in version mentions in comments and docstrings",
+     "final_runtime": "00494195f4a6a5b4602657416e993ac2aff69ca59de0042f5f141a9c7b03108a",
+     "transfer": {
+      "rule": "shards of the replay drawn at random, re-run by the replay's own run step with BOTH arms on `runtime` (this release's code but for version mentions in comments and docstrings; gf-1-bpy52 and gf-1): outside the tolerance class every row's verdict (hence status) and, where both kept the gf-1-bpy52 GLB, its h_geo equal the replay's, apart from the rows a listed change reaches; tolerance-class rows counted apart (their status must agree)",
+      "tolerance_class": {
+       "rows": 141,
+       "status_equal": 141,
+       "verdict_equal": 135,
+       "differ": 131
+      },
+      "replayed_payload": "402c481c8b06f469cc2609f37867582e80551a2379a127129491c12cde322301",
+      "runtime": "a40518c723c9f14b7aaeea4a31656b519bdc7b85e7b9c6bc8ba166b0de9985a7",
+      "shards": [
+       "0003",
+       "0087",
+       "0090",
+       "0117",
+       "0228"
+      ],
+      "rows": 4996,
+      "verdict_equal": 4990,
+      "glb_compared": 1167,
+      "glb_h_geo_equal": 1040,
+      "explained": {},
+      "unexplained": 0
+     }
+    },
+    "replay_sample": {
+     "set": "600 programs of the training corpus, stratified by source, each run on Blender 5.0.1 with a pre-release build of 1.0.2's runtime (the full replay's against_payload) and with a pre-release build of this runtime (its replayed_payload), pooled workers: a pilot, superseded by the full replay above",
+     "programs": 600,
+     "same_h_geo": 472,
+     "tol_equal_tris": 103,
+     "changed": 25,
+     "failed": 0,
+     "kinds_of_change": {
+      "tol_equal_other_triangle_count": 6,
+      "same_vertices_other_triangles_same_surface": 2,
+      "same_vertices_other_triangles_surface_moved": 3,
+      "vertices_moved_within_1e-4": 10,
+      "vertices_moved_beyond_1e-3": 2,
+      "orientation_differs": 2
+     },
+     "beyond_1e-3_of_the_extent": 5,
+     "causes": "float rounding of Blender 5.2.6 and numpy 2.5.5 (tol_equal: the last float32 digit); faces split along other diagonals over the same vertices (a non-planar n-gon's surface moves with it); Fill Curve on a profile with coincident curves; Exact booleans on coincident or tangent surfaces, where float-level differences change the cut; all 16 tolerance-class programs (12.3) in the set are tol_equal",
+     "rule": "the same h_geo, else tol_equal_tris (docs/spec.md 12.3), else changed, with the two-way surface deviation over the extent; the tolerance class compared by tol_equal_tris only"
+    }
+   }
   }
  ],
  "result": {
-  "geofunc": "1.0.2",
-  "runtime_sha256": "1966cd07e5aa22d762b6e4428fbc4f41951d965f9c3436df65935ca9dd3e78e7",
-  "runtime_files": 124,
+  "geofunc": "1.1.0",
+  "runtime_sha256": "00494195f4a6a5b4602657416e993ac2aff69ca59de0042f5f141a9c7b03108a",
+  "runtime_files": 125,
   "registry_version": "1.0"
  }
 }

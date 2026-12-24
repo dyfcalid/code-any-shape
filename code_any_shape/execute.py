@@ -1,8 +1,8 @@
 """Run GeoFunc programs: model output -> program -> mesh (GLB).
 
-Programs run through the ``geofunc`` package: Blender 5.0.1, one thread, a sandbox, a reset before every program and
-random draws seeded by the item's key, so a program builds the same mesh every time.  Model outputs run in the
-permissive namespace, as in the paper's evaluation.
+Programs run through the ``geofunc`` package: Blender 5.0.1 (or geofunc's bpy runtime), one thread, a sandbox, a reset
+before every program and random draws seeded by the item's key, so a program builds the same mesh every time.  Model
+outputs run in the permissive namespace, as in the paper's evaluation.
 """
 from __future__ import annotations
 

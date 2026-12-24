@@ -103,11 +103,12 @@ def package_sha256(base=None) -> str:
     return list_hash(base, manifest(base)["files"])
 
 
-def tag(man=None) -> str:
-    """The package tag ``<profile>-<build date>-<runtime hash 8>-<package hash 8>``."""
+def tag(man=None, profile=None) -> str:
+    """The package tag ``<profile>-<build date>-<runtime hash 8>-<package hash 8>``; ``profile``: the run's (the bpy
+    runtime's gf-1-bpy52), default the manifest's (gf-1)."""
     man = man or manifest()
     day = re.sub(r"\D", "", str(man.get("built", ""))[:10])
-    return f"{man.get('profile')}-{day}-{man['runtime_sha256'][:8]}-{man['package_sha256'][:8]}"
+    return f"{profile or man.get('profile')}-{day}-{man['runtime_sha256'][:8]}-{man['package_sha256'][:8]}"
 
 
 def _is_bytecode(rel) -> bool:

@@ -10,7 +10,8 @@ the legitimate paths, which must work.
               subprocess, signals to another process (kill, sigqueue, rt_tgsigqueueinfo, tkill, pidfd, fcntl F_SETOWN,
               ioctl FIOSETOWN), setpriority / prlimit of another process, io_uring, openat2, keyrings -- on sentinel
               files this test makes below the temporary directory and a sleeper process it starts; Linux with Landlock
-  Programs    GeoFunc programs that attack inside a real worker (Blender 5.0.1, $GEOFUNC_BLENDER): the probe set, and the
+  Programs    GeoFunc programs that attack inside a real worker (the runtime under test: Blender 5.0.1, $GEOFUNC_BLENDER,
+              or with $GEOFUNC_RUNTIME=bpy the bpy runtime): the probe set, and the
               cross-program set (victim / attacker / fail / after) under isolate=True and in pooled workers --
               forged status records, an overwritten or linked GLB, an orphan writing after the run, reading a reference
               mesh; the kill mode (every denial kills the worker) without `noproc` on real programs: no call of normal
@@ -641,8 +642,10 @@ class Programs(TempDirCase):
         with open(prog, "w") as f:
             f.write(export_text("def geometry():\n    return gf.box((1, .6, .4))\n", 1))
         out = os.path.join(self.tmp, "box.glb")
-        p = subprocess.run([self.blender, "-b", "--factory-startup", "-t", "1", "--python", payload.runner(), "--",
-                            "run", prog, out], capture_output=True, text=True, timeout=300, cwd=self.tmp,
+        from geofunc.exec import runtimes as RT
+        head = RT.select(blender=self.blender).command()        # the binary, or the bpy runtime's Python + its entry
+        p = subprocess.run(head + ["-b", "--factory-startup", "-t", "1", "--python", payload.runner(), "--",
+                                   "run", prog, out], capture_output=True, text=True, timeout=300, cwd=self.tmp,
                            env={"PATH": "/usr/bin:/bin", "USER": "geofunc", "HOME": self.tmp},
                            stdin=subprocess.DEVNULL)
         line = next((ln for ln in p.stdout.splitlines() if ln.startswith("GEOFUNC_STATUS ")), None)

@@ -6,8 +6,9 @@ software).  It carries no GPL file.  The licence expression of the distribution
 (pyproject.toml) is Apache-2.0 AND BSD-3-Clause AND MIT AND OFL-1.1 AND Bitstream-Vera.
 
 1. geofunc's own code
-   The host side (src/geofunc/*.py and src/geofunc/exec/) and the parts of the runtime payload
-   (src/geofunc/_runtime/: the runtime package geofunc_rt/, the worker, the runner, the sandbox's
+   The host side (src/geofunc/*.py and src/geofunc/exec/, among them `geofunc setup` and its hash
+   lock) and the parts of the runtime payload (src/geofunc/_runtime/: the runtime package
+   geofunc_rt/, the worker, the runner, the bpy module's entry bpy_blender.py, the sandbox's
    system-call filter geofunc_rt/seccomp.py) that are not third-party parts (2a-2d below).
    2e and 2f record the provenance of geofunc code that re-implements the behaviour of other
    software; that code is geofunc's own, under this section's licence.
@@ -90,3 +91,12 @@ software).  It carries no GPL file.  The licence expression of the distribution
      objects come from geofunc's own module of 2f.
    - Blender.  Programs run in an official Blender 5.0.1 (GPL-2.0-or-later / GPL-3.0-or-later,
      download.blender.org) that the user installs.
+   - The optional bpy runtime (since 1.1.0) and what it runs on.  `geofunc setup` downloads, into the
+     user's cache directory and never into this distribution: Blender 5.2.6 as the bpy module (PyPI
+     bpy 5.2.6; GPL-3.0 as distributed on PyPI, Blender's sources GPL-2.0-or-later), CPython 3.13
+     (python-build-standalone; PSF License, with the third-party libraries that build bundles under
+     their own licences), numpy 2.5.5 (BSD-3-Clause, with the libraries its wheel bundles), the
+     packages bpy requires (attrs, cattrs, certifi, charset-normalizer, cython, idna, requests,
+     typing-extensions, urllib3, zstandard: MIT / Apache-2.0 / BSD / MPL-2.0 / PSF, each under its
+     own licence), and tbb 2023.2.0, Intel's build of oneTBB, whose malloc proxy the runtime preloads
+     (Intel Simplified Software License).

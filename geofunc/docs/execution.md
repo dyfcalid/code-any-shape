@@ -1,6 +1,6 @@
 # How a program is run
 
-This page is the run contract of geofunc 1.0 (1.0.2): what happens between
+This page is the run contract of geofunc 1.1 (1.1.0): what happens between
 `geofunc.run(program, out)` and the GLB, and what the status record says. It describes the code as
 it is: the host-side launcher (`geofunc/exec/`) and the runtime payload's runner and worker
 (`_runtime/geofunc_run.py`, `_runtime/tools/exec_worker.py`, `_runtime/geofunc_rt/exec_reset.py`).
@@ -12,6 +12,18 @@ geofunc.run / run_many          the driver: any Python >= 3.11, standard library
             └─ runner           fixes the environment and sys.path, starts the worker
                  └─ worker      per program: claim, reset, seed, run, export, one status line
 ```
+
+That is the default runtime, the Blender 5.0.1 binary (profile `gf-1`). geofunc 1.1.0 has a second, opt-in runtime
+(`runtime="bpy"`, `--runtime bpy`, `$GEOFUNC_RUNTIME=bpy`; profile `gf-1-bpy52`): Blender 5.2.6 as the `bpy` module in
+the private Python that `geofunc setup` installs (`exec/bpyenv.py`; located and checked by `exec/bpyrt.py`). Its worker
+is the same runner and worker, started through the payload's `bpy_blender.py`:
+
+```
+       └─ <runtime>/venv/bin/python3 -s -B bpy_blender.py -b --factory-startup -t 1 --python geofunc_run.py -- ...
+            │                   Blender 5.2.6 as the bpy module: one CPU, TBB's allocator, PYTHONHASHSEED=0
+```
+
+Everything below holds for both runtimes unless it names one.
 
 ## 1. The program
 
@@ -54,16 +66,23 @@ blender -b --factory-startup -t 1 --python <payload>/geofunc_run.py --
 | `-b` | No window. |
 | `--factory-startup` | No user preferences, no start-up file, no user add-ons: the scene every worker starts from is Blender's own. |
 | `-t 1` | One thread. Element order and float-level results depend on Blender's thread count, so the worker exits (status 2) before touching anything when it was started otherwise. The OpenMP, OpenBLAS and MKL pools are set to one thread as well. |
+| the bpy runtime | `bpy_blender.py` reads the options above and keeps their meaning. The module has no `-t`: before Blender starts, the process binds itself to one CPU -- the one the launcher names in `$GEOFUNC_CPU`: every live bpy worker of every concurrent call (threads, or other processes of the same user on the machine: a lock file per CPU in `/dev/shm`) gets one of the caller's CPUs of its own while they last -- so that Blender's task scheduler (TBB) sizes itself to one thread (a pool the module starts with one thread per CPU of the machine does no geometry work: measured; the render thread count, which the status line records, is set to 1). It also preloads TBB's scalable allocator and sets `PYTHONHASHSEED=0`, with one exec of itself when those are not in place: the binary links its own size-class allocator; the module would use the C library's, whose addresses, which order the loops of the tolerance class (section 8), shift with everything allocated before, even with the length of the output path. And it tells Python's `socket` module that there is no IPv6, so that the `requests` / `urllib3` import of Blender's start-up does not open a socket to find out (the sandbox's filter refuses sockets). Workers of the default runtime are not bound to a CPU. |
 | `$USER` | Must be set when Blender starts, to any value. Blender reads it at start-up, before any Python runs, and its absence was measured to move a vertex of one program by one float32 unit. The launcher always sets it (the caller's value, else `geofunc`); the runner exits (status 3) without it rather than build a slightly different mesh. |
-| environment | Cleared. A worker starts with `HOME` (an empty directory), `PATH=/usr/bin:/bin`, `USER`, the caller's `TMPDIR`, the runtime's location and the three thread variables; nothing else of the caller's environment reaches it. The launcher adds what it installed (`GF_SANDBOXED`, `GEOFUNC_READS`, `GEOFUNC_SECCOMP`; section 6). The runner then replaces every variable the runtime reads with a fixed value (the font store inside the payload, the geometry-node menu mode, the thread counts) and removes every other variable under the runtime's prefixes and every `PYTHON*` variable. |
-| `sys.path` | Cut to Blender's own entries plus the payload directory. No user script directory, no site directory of another Python. The payload directory is the import root of the runtime: its top-level modules are the runner `geofunc_run` (the script Blender runs), the runtime package `geofunc_rt` and (from `<payload>/tools`, which the runner and the worker add) the worker `exec_worker` -- no `geofunc` (the host package is never on a worker's path). Beyond the payload, the runtime imports the standard library, Blender's `bpy`, `bmesh` and `mathutils`, Blender's bundled numpy, (through the export operator) Blender's own glTF exporter; since 1.0.2 no add-on. |
+| environment | Cleared. A worker starts with `HOME` (an empty directory), `PATH=/usr/bin:/bin`, `USER`, the caller's `TMPDIR`, the runtime's location and the three thread variables (a bpy worker also `GEOFUNC_CPU`; `bpy_blender.py` adds `LD_PRELOAD`, `PYTHONHASHSEED` and `GEOFUNC_BPY_REEXEC` for its one exec; a program sees `GEOFUNC_CPU`, `LD_PRELOAD` and `GEOFUNC_BPY_REEXEC`, while the runner removes `PYTHONHASHSEED` with the other `PYTHON*` variables, its effect staying); nothing else of the caller's environment reaches it. The launcher adds what it installed (`GF_SANDBOXED`, `GEOFUNC_READS`, `GEOFUNC_SECCOMP`; section 6). The runner then replaces every variable the runtime reads with a fixed value (the font store inside the payload, the geometry-node menu mode, the thread counts) and removes every other variable under the runtime's prefixes and every `PYTHON*` variable. |
+| `sys.path` | Cut to Blender's own entries (for the bpy module: the entries below its Python's prefix and base prefix) plus the payload directory. No user script directory, no site directory of another Python. The payload directory is the import root of the runtime: its top-level modules are the runner `geofunc_run` (the script Blender runs), the runtime package `geofunc_rt` and (from `<payload>/tools`, which the runner and the worker add) the worker `exec_worker` -- no `geofunc` (the host package is never on a worker's path). Beyond the payload, the runtime imports the standard library, Blender's `bpy`, `bmesh` and `mathutils`, Blender's bundled numpy (the bpy runtime: the numpy beside `bpy`), (through the export operator) Blender's own glTF exporter; since 1.0.2 no add-on. |
 | `--namespace` | `strict` (the default) or `permissive`: the program namespace (section 1). |
 | `--extra-objects DIR` | geofunc 1.0.1: the directory of the optional curve add-on (geofunc-extra-objects). Accepted and ignored since 1.0.2, where no route uses the add-on (1.0.1 exited with status 2 when DIR did not hold it). |
 | bytecode | The runner sets `sys.dont_write_bytecode`: nothing is written into the payload. |
 
 Blender must be able to start with that cleared environment. A build that needs, say, a
 library path can be wrapped in a script that sets it and then `exec`s Blender; point
-`GEOFUNC_BLENDER` at the wrapper.
+`GEOFUNC_BLENDER` at the wrapper. The bpy runtime is accepted only when `geofunc setup` made it (its stamp and its
+record of the package's hash lock), its `bpy`, `numpy` and `tbb` are at the lock's versions, and its Python, started
+that way, reports Blender 5.2.6 as the module, CPython 3.13, numpy 2.5.5 and TBB's allocator (`exec/bpyrt.py`);
+`geofunc doctor --runtime bpy` warns about any other distribution in it and starts it as a worker would.
+When no runtime of `geofunc setup` is found, the bpy runtime is the environment geofunc runs in, if
+`pip install "geofunc[bpy]"` put the lock's `bpy`, `numpy` and `tbb` there (CPython 3.13): accepted on the same probe,
+its interpreter is the workers' Python, and the workers may read that environment.
 
 **The payload** (`src/geofunc/_runtime/`, verified against its `MANIFEST.json` before every run):
 the runner `geofunc_run.py`, the worker `tools/exec_worker.py`, the runtime package `geofunc_rt/`
@@ -217,7 +236,8 @@ as text) and `traceback` (its last 3,000 characters). The worker goes on with th
 | `n_verts`, `n_objects` | ok | vertices and mesh objects of the result, as Blender counts them before the export |
 | `dt` | the program ran | seconds from the reset to the export, in the worker |
 | `threads` | the program ran | Blender's thread count: 1 |
-| `gf_profile` | the program ran | the executor profile: `gf-1` |
+| `gf_profile` | the program ran; on the bpy runtime every record (the launcher's own lines too) | the executor profile: `gf-1` (the Blender 5.0.1 binary) or `gf-1-bpy52` (the bpy runtime) |
+| `gf_bpy` | the program ran on the bpy runtime | the worker's CPU (`cpus`), its allocator (`malloc`), the UV sphere's order shim (`uv_sphere_order_shim`) and `transform_apply`'s orientation pin (`apply_orientation_pin`) |
 | `gf_namespace` | the program ran | `strict` or `permissive` (section 1) |
 | `gf_seccomp` | the program ran | the system-call filter of the worker and who installed it: `<policy>@launcher`, `<policy>@worker` (another launcher started it: the worker installed the filter itself, on every thread), `off` (`sandbox=False`) (section 6) |
 | `gf_rt` | the program ran | runtime statistics: the operations recorded, `events` (`"<word>:<kind>"` -> count: what the runtime noted while building -- an empty selection, a bevel whose strips overlap (`fillet:clamp`), a refusal, a torus built at a list of positions (`torus:at_list`), process state an earlier program had changed (`reset:restored`) ...; the edge operations' events included), `events_dropped` (events past the 500 kept), whether the edge operations were active |
@@ -290,8 +310,10 @@ started through the launcher `geofunc/exec/sandbox.py`, which installs four laye
    (`/dev/null`, `zero`, `full`, `random`, `urandom`, `tty`, `ptmx`, `pts`) -- not the whole of
    `/dev`, whose `/dev/shm` holds other jobs' files.
 3. **Landlock, reads** (the default; `allow_reads=True` / `--allow-reads` is the opt-out).  The
-   process may read only the places the driver names, its scratch, Blender's installation, the
-   runtime payload, the system directories (`/usr`, `/lib*`, `/bin`, `/sbin`,
+   process may read only the places the driver names, its scratch, Blender's installation (the
+   bpy runtime: its directory, added only when it carries `geofunc setup`'s stamp or a `pyvenv.cfg`, symlinks
+   resolved, and its Python's prefix and base prefix -- never the root, the home directory or a directory above
+   it), the runtime payload, the system directories (`/usr`, `/lib*`, `/bin`, `/sbin`,
    `/etc`, `/sys`), its own `/proc/<pid>` and `/proc/cpuinfo`, `meminfo`, `stat`, and the device
    files.  A program cannot read a reference mesh, a data set, a home directory or another job's
    files, so whatever geometry it hands in is what it computed.  `read_paths=` / `--read-path` /
@@ -396,16 +418,17 @@ items name other paths below `out_dir`; not the call's own files or directories)
 `worker.log` (what the workers printed), `worker_events.jsonl` and the workers' scratch (`cwd/`,
 `.exec_cwd/`, `home/`).
 
-`runtime.json` is the stamp of the run: the geofunc version, the language and profile, the
-runtime hash and package hash of the payload, the registry version, the program namespace,
-Blender's version line and binary,
+`runtime.json` is the stamp of the run: the geofunc version, the language, the runtime (`binary` / `bpy`) and its
+profile (`gf-1` / `gf-1-bpy52`), the runtime hash and package hash of the payload, the registry version, the program
+namespace, Blender's version line and binary (the bpy runtime: its Python, with its version, numpy, allocator,
+directory and the lock it was installed from),
 the thread count, the programs per worker, the schedule (`isolate`), and the sandbox (the
 launcher on or off, the Landlock ABI, the reads, the seccomp policy, the device files).
 
 **Resuming.** A second call with the same `out_dir` runs only the ids that have no result
 line; the others are returned from the file. It refuses, before running anything,
 
-- a directory whose results were written by another runtime hash, in the other program
+- a directory whose results were written by another runtime hash, under the other profile, in the other program
   namespace or with the other schedule (`isolate`), and
 - an id that already has a result written from a different program text or seed.
 
@@ -419,7 +442,8 @@ moved to `out` when the program succeeded and the directory is removed. A file a
 ## 8. What is fixed, and how to check it
 
 A result is meant to depend on four things only: the program text, the seed, the runtime
-payload, and Blender 5.0.1. The steps above pin the rest: the thread counts, the start-up
+payload, and the profile's Blender (5.0.1; the bpy runtime: 5.2.6 as the module, with its Python, numpy and
+allocator). The steps above pin the rest: the thread counts, the start-up
 scene, the environment, the import path, and (with the exception described at the end of this
 section) the state earlier programs left -- Blender's data, the runtime's tables and the
 process-level Python state (section 4, step 0).  The sandbox's layers change no result: every
@@ -437,10 +461,10 @@ program measured gave the same triangles with and without them.
 - No modifier-backed word inherits a Blender default: every modifier the runtime makes is
   written with Blender 5.0.1's own defaults (the registry's `MODIFIER_PINNED`) before the word
   writes its values, and `gf.modify` takes the TYPEs and keywords of `MODIFY_TYPES` only.
-- `geofunc doctor` checks the payload, the fonts, the sandbox and the Blender binary, and runs
-  one program.
-- The test suite compares 27 programs with digests recorded with the reference runtime, and
-  runs them twice to compare the two runs with each other.
+- `geofunc doctor` checks the payload, the fonts, the sandbox and the Blender binary (`--runtime bpy`: the bpy
+  runtime, against the lock), and runs one program.
+- The test suite compares 27 programs with digests recorded with the reference runtime (one golden file per
+  profile), and runs them twice to compare the two runs with each other.
 
 Two runs are compared by their triangles, not by their files: the order in which Blender's
 exporter writes vertices can differ between two runs of the same program, while the set of
@@ -449,7 +473,7 @@ oriented triangles on the set of vertex positions does not.
 **What no reset pins: one class of loft.** One class of programs gives triangles that are
 reproducible only approximately, not bit for bit: the programs with a
 `gf.loft` on the bridge route (neither `ruled=` nor `smooth=`) with `cuts > 0` and three or more
-sections (or sections written as a comprehension). Blender 5.0.1 builds such a loft with
+sections (or sections written as a comprehension). Blender (5.0.1 and 5.2.6 alike) builds such a loft with
 `bridge_edge_loops`, whose ring subdivision (`bmo_subdivide_edgering.cc`) visits the pairs of
 neighbouring sections from a set keyed by memory addresses: the order in which the pairs are
 filled, and so the float rounding of the shared rings, follows what the process allocated
@@ -464,7 +488,10 @@ log, 13 of 1,398 programs of the class, each of 20,000 to 400,000 triangles, had
 4e-5 of the diagonal and up to 192 triangles apart: one of them between two runs of one runtime,
 each program in a process of its own, 11 between a pooled and an isolated run of one runtime, and
 one only between geofunc 1.0.1 and 1.0.2 (by 1.9e-6 of the diagonal, at equal triangle counts).
-Everything outside this class gave the same triangles in every run measured. So:
+On the bpy runtime, whose allocator is the preloaded TBB proxy, the variants follow the runtime's
+installation directory (a second installation at another path gave other variants of the most
+order-sensitive programs), not the output path. Everything outside this class gave the same
+triangles in every run measured. So:
 
 - a result of this class is reproducible only approximately; two runs, of the same runtime or of
   two runtimes, are compared on it with a tolerance (`docs/spec.md` 12.3), and on every other

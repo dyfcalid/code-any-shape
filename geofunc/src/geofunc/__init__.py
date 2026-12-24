@@ -18,6 +18,20 @@ evaluating model predictions.  Nothing else needs installing: since 1.0.2 the ro
 reference to the add-on's source (NOTICE 2f).  ``geofunc.extra``, 1.0.1's locator of that add-on, is a deprecated
 shim, imported on first access.
 
+Since 1.1.0 a second runtime is available, chosen explicitly: Blender 5.2.6 as the ``bpy`` module, in a private
+CPython 3.13 that ``geofunc.setup()`` (``geofunc setup``) installs from a hash-locked list (about 1.1 GB):
+
+    geofunc.setup()                                              # once
+    status = geofunc.run("bracket.py", "bracket.glb", runtime="bpy")
+
+On CPython 3.13 (Linux x86-64), ``pip install "geofunc[bpy]"`` puts the same bpy, numpy and tbb into geofunc's own
+environment instead, which is used when no runtime of ``geofunc setup`` is found.
+
+Its profile is ``gf-1-bpy52`` (``PROFILES``): the words and operation versions of ``gf-1``, on another Blender, so
+some programs build other meshes; every record names its profile
+(``gf_profile``).  The default
+runtime, its profile ``gf-1`` and the meaning of ``blender=`` / ``$GEOFUNC_BLENDER`` are those of 1.0.1 and 1.0.2.
+
 A run records ``geofunc.__version__``, ``geofunc.runtime_sha256()`` (the code Blender loads, its data files
 included) and ``geofunc.fingerprint()`` (this package's Python source).
 
@@ -32,10 +46,11 @@ from . import payload
 from .exec.blender import BlenderNotFound, BlenderVersionError, find_blender
 from .exec.launcher import WorkerError, run, run_many
 from .exec.program import seed_for
+from .exec.runtimes import PROFILES, RUNTIMES
 from .exec.sandbox import SandboxUnavailable
 from .payload import PayloadError, runtime_sha256
 
-__version__ = "1.0.2"
+__version__ = "1.1.0"
 
 
 class ExtraObjectsError(RuntimeError):
@@ -44,13 +59,14 @@ class ExtraObjectsError(RuntimeError):
 
 
 LANGUAGE = "gf4"                                   # the spelling of the language a program is written in
-PROFILE = "gf-1"                                 # the table of operation versions the runtime executes
+PROFILE = "gf-1"                                 # the table of operation versions the runtime executes, on Blender
+#                                                  5.0.1: the default runtime's profile (PROFILES: both runtimes')
 REGISTRY_VERSION = payload.registry_version()     # of the vendored vocabulary registry (None: no payload)
 
 __all__ = [
-    "run", "run_many", "find_blender", "doctor", "words", "seed_for", "session",
+    "run", "run_many", "setup", "find_blender", "doctor", "words", "seed_for", "session",
     "runtime_sha256", "fingerprint",
-    "LANGUAGE", "PROFILE", "REGISTRY_VERSION",
+    "LANGUAGE", "PROFILE", "PROFILES", "RUNTIMES", "REGISTRY_VERSION",
     "BlenderNotFound", "BlenderVersionError", "ExtraObjectsError", "PayloadError", "SandboxUnavailable",
     "WorkerError",
 ]
@@ -63,12 +79,25 @@ def words() -> list:
     return payload.words(LANGUAGE, PROFILE)
 
 
-def doctor(blender=None, run=True, extra_objects=None) -> dict:
+def setup(dir=None, python=None, force=False, log=print) -> dict:      # noqa: A002 (the command's option)
+    """Install the opt-in bpy runtime once (``runtime="bpy"``, profile gf-1-bpy52): CPython 3.13 (a pinned
+    python-build-standalone release) with Blender 5.2.6 as the ``bpy`` module, numpy 2.5.5 and TBB's malloc proxy,
+    every wheel from the hash lock, in ``dir`` (default ``$GEOFUNC_BPY_HOME``, else
+    ``$XDG_CACHE_HOME/geofunc/bpy-5.2.6``, else ``~/.cache/geofunc/bpy-5.2.6``; exec/bpyenv.py).  A complete runtime
+    is kept unless ``force``; ``python`` names a CPython 3.13 to build on instead of the download.  Returns what was
+    installed (the runtime's ``geofunc-runtime.json``).  The default runtime, the Blender 5.0.1 binary, is not
+    installed by geofunc."""
+    from .exec.bpyenv import setup as install
+    return install(dir, python=python, force=force, log=log)
+
+
+def doctor(blender=None, run=True, extra_objects=None, runtime=None, bpy_home=None) -> dict:
     """Check that programs can run here: the runtime payload, the fonts, the sandbox, the
-    Blender binary and (``run=True``) one small program end to end.  ``report["ok"]``.
-    ``extra_objects`` is accepted and ignored (geofunc 1.0.1: the optional curve add-on)."""
+    runtime (``runtime``: the Blender 5.0.1 binary by default, or the bpy runtime) and (``run=True``) one small program
+    end to end.  ``report["ok"]``.  ``extra_objects`` is accepted and ignored (geofunc 1.0.1: the optional curve
+    add-on)."""
     from ._doctor import doctor as check
-    return check(blender=blender, run=run, extra_objects=extra_objects)
+    return check(blender=blender, run=run, extra_objects=extra_objects, runtime=runtime, bpy_home=bpy_home)
 
 
 def __getattr__(name: str):
@@ -103,8 +132,10 @@ def fingerprint() -> str:
 def session(*args, **kwargs):
     """An in-process backend (``with geofunc.session() as gf: ...`` on Blender's ``bpy`` module).
 
-    Not in this version: programs run in an external Blender 5.0.1 through ``run`` / ``run_many``."""
+    Not in this version: programs run in a Blender process of their own through ``run`` / ``run_many`` -- an external
+    Blender 5.0.1, or (``runtime="bpy"``) Blender 5.2.6 as the bpy module in the Python ``geofunc setup`` installs."""
     raise NotImplementedError(
         "geofunc.session() -- an in-process backend on Blender's `bpy` module -- is "
         f"not implemented in geofunc {__version__}; run programs with geofunc.run() / geofunc.run_many() "
-        "on an external Blender 5.0.1 (installed separately: $GEOFUNC_BLENDER, --blender or PATH)")
+        "on an external Blender 5.0.1 (installed separately: $GEOFUNC_BLENDER, --blender or PATH) or, with "
+        "runtime=\"bpy\", on the bpy runtime that `geofunc setup` installs")

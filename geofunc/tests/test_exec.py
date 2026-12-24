@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Programs executed in Blender 5.0.1 (the binary named by $GEOFUNC_BLENDER"""
+"""Programs executed in the runtime under test (harness.runtime_under_test): Blender 5.0.1, the binary named by
+$GEOFUNC_BLENDER (the default), or with $GEOFUNC_RUNTIME=bpy Blender 5.2.6 as the bpy module ($GEOFUNC_BPY_HOME or where
+`geofunc setup` installs); each compared with its own golden file"""
 import json
 import os
 import shutil
@@ -14,7 +16,7 @@ import meshsig
 from geofunc import payload
 from geofunc.exec import sandbox as S
 from geofunc.exec.program import seed_for
-from harness import TempDirCase, golden, programs, real_blender
+from harness import TempDirCase, expect, golden, programs, real_blender, runtime_under_test
 
 LANDLOCK = S.landlock_abi() > 0
 BOX = "def geometry():\n    return gf.box((1, .6, .4))\n"
@@ -101,7 +103,7 @@ class Golden(unittest.TestCase):
                 self.assertEqual(rec["gf_rt"]["events_dropped"], 0)
                 self.assertEqual(rec["id"], name)
                 self.assertEqual(rec["threads"], 1)
-                self.assertEqual(rec["gf_profile"], geofunc.PROFILE)
+                self.assertEqual(rec["gf_profile"], expect()["profile"])
                 self.assertEqual(rec["seed_literal"], seed_for(name))
                 self.assertGreater(rec["n_verts"], 0)
                 self.assertGreaterEqual(rec["n_objects"], 1)
@@ -111,13 +113,17 @@ class Golden(unittest.TestCase):
     def test_golden_file_names_what_it_was_recorded_with(self):
         """the golden digests name the Blender they were recorded with; this runtime must give the same triangles"""
         g = golden()
-        self.assertTrue(g["blender"].startswith("Blender 5.0.1"))
+        self.assertTrue(g["blender"].startswith(expect()["blender"]))
 
     def test_stamp(self):
         with open(os.path.join(self.dir, "a", "runtime.json")) as f:
             st = json.load(f)
         self.assertEqual(st["runtime_sha256"], geofunc.runtime_sha256())
-        self.assertTrue(st["blender"].startswith("Blender 5.0.1"))
+        self.assertTrue(st["blender"].startswith(expect()["blender"]))
+        self.assertEqual((st["runtime"], st["profile"]), (runtime_under_test(), expect()["profile"]))
+        if runtime_under_test() == "bpy":
+            self.assertEqual((st["blender_python"], st["blender_numpy"], st["blender_malloc"]),
+                             ("3.13.18", "2.5.5", "tbbmalloc_proxy"))
         self.assertEqual(st["sandbox"]["launcher"], LANDLOCK)
 
 
@@ -211,8 +217,9 @@ class One(TempDirCase):
         self.assertTrue(self.run1(inside, seed=1, sandbox=True)["ok"])           # its own directory is its to write
 
     def test_command_line(self):
-        env = dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(geofunc.__file__))),
-                   GEOFUNC_BLENDER=self.blender)
+        env = dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(geofunc.__file__))))
+        if self.blender is not None:                 # the binary; the bpy runtime comes from $GEOFUNC_RUNTIME / _BPY_HOME
+            env["GEOFUNC_BLENDER"] = self.blender
         flags = [] if LANDLOCK else ["--no-sandbox"]
         cmd = [sys.executable, "-m", "geofunc", "run", programs()["cut"], "-o", self.out, "--json"] + flags
         p = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=self.tmp)
@@ -568,11 +575,18 @@ class Doctor(unittest.TestCase):
         blender = real_blender()
         rep = geofunc.doctor(blender=blender)
         self.assertTrue(rep["ok"], rep["problems"])
-        self.assertTrue(rep["blender"]["version_line"].startswith("Blender 5.0.1"))
+        self.assertTrue(rep["blender"]["version_line"].startswith(expect()["blender"]))
         self.assertTrue(rep["smoke"]["ok"], rep["smoke"])
         self.assertEqual(rep["smoke"]["threads"], 1)
-        self.assertEqual(rep["smoke"]["gf_profile"], geofunc.PROFILE)
-        if rep["blender"]["python"].get("dists") is not None:                   # the bundled Python was found
+        self.assertEqual(rep["smoke"]["gf_profile"], expect()["profile"])
+        self.assertEqual(rep["runtime"], runtime_under_test())
+        if runtime_under_test() == "bpy":
+            self.assertEqual((rep["blender"]["numpy"], rep["blender"]["malloc"]), ("2.5.5", "tbbmalloc_proxy"))
+            self.assertEqual(rep["smoke"]["gf_bpy"]["malloc"], "tbbmalloc_proxy")
+            self.assertTrue(rep["smoke"]["gf_bpy"]["uv_sphere_order_shim"])
+            self.assertEqual(len(rep["smoke"]["gf_bpy"]["cpus"]), 1)                   # bound to one CPU
+            self.assertEqual(rep["warnings"], [])
+        elif rep["blender"]["python"].get("dists") is not None:                 # the bundled Python was found
             self.assertEqual(rep["blender"]["python"]["numpy"], "1.26.4")
 
 
